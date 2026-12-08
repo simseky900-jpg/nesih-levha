@@ -1,7 +1,7 @@
 /* Uygulamayı internetsiz de çalıştırır.
    İnternet varken her dosyayı önce sunucudan alır (en yeni sürüm gelir) ve önbelleği tazeler;
    internet yoksa önbellekteki kopyayı verir. Bir dosya değiştiğinde SURUM'ü ve main.js'teki SURUM'ü artırın. */
-const SURUM = "nesih-levha-v8";
+const SURUM = "nesih-levha-v9";
 const DOSYALAR = [
   "./", "index.html", "manifest.webmanifest",
   "css/style.css", "css/fonts.css",
@@ -11,7 +11,7 @@ const DOSYALAR = [
   "fonts/Amiri-700-latin.woff2", "fonts/Amiri-700-latin-ext.woff2",
   "fonts/Inter-400-latin.woff2", "fonts/Inter-400-latin-ext.woff2",
   "fonts/NotoNaskhArabic-400-arabic.woff2", "fonts/NotoNaskhArabic-400-latin.woff2", "fonts/NotoNaskhArabic-400-latin-ext.woff2",
-  "fonts/ScheherazadeNew-400-arabic.woff2", "fonts/ScheherazadeNew-400-latin.woff2", "fonts/ScheherazadeNew-400-latin-ext.woff2"
+  "fonts/ScheherazadeNew-400-arabic.woff2", "fonts/ScheherazadeNew-400-latin.woff2", "fonts/ScheherazadeNew-400-latin-ext.woff2", "fonts/NotoNastaliqUrdu-400-arabic.woff2", "fonts/Katibeh-400-arabic.woff2"
 ];
 
 self.addEventListener("install", e => {
@@ -30,7 +30,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  const yaziTipi = req.url.endsWith(".woff2") || req.url.endsWith(".png");
+  const yaziTipi = req.url.endsWith(".woff2") || req.url.endsWith(".ttf") || req.url.endsWith(".png");
   // yazı tipleri ve ikonlar değişmez: önbellekten; diğerleri: önce ağ, yoksa önbellek
   if (yaziTipi) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
