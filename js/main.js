@@ -71,7 +71,7 @@ const pngDosyasi = () => {
   return new File([baytlar], "nesih-levha.png", { type: "image/png" });
 };
 const UZUN_BAS = "Görsele uzun basın ve “Resmi kaydet” ya da “Fotoğraflara ekle”yi seçin. Kapatmak için dokunun.";
-let dls = null;
+let dls = null, paylasimSuruyor = false;
 $("#dl").addEventListener("click", () => {
   const file = pngDosyasi();
   if (dls) {
@@ -82,10 +82,14 @@ $("#dl").addEventListener("click", () => {
   }
   const telefon = matchMedia("(pointer:coarse)").matches;
   if (telefon) {
-    if (navigator.canShare?.({ files: [file] })) {
+    // Önceki paylaşım telefon açısından bitmediyse (iPhone'da ana ekran uygulamasında sık olur)
+    // menü ikinci kez açılmaz: o zaman görseli tam ekran aç, uzun basarak kaydedilsin.
+    if (!paylasimSuruyor && navigator.canShare?.({ files: [file] })) {
+      paylasimSuruyor = true;
+      const bitti = () => { paylasimSuruyor = false; };
       navigator.share({ files: [file], title: "Nesih levha" })
-        .then(() => { st.textContent = "Levha paylaşıldı / kaydedildi."; })
-        .catch(e => { if (e.name !== "AbortError") tamBoyAc(UZUN_BAS); });
+        .then(() => { bitti(); st.textContent = "Levha paylaşıldı / kaydedildi."; })
+        .catch(e => { bitti(); if (e.name !== "AbortError") tamBoyAc(UZUN_BAS); });
     } else tamBoyAc(UZUN_BAS);
     return;
   }
@@ -148,7 +152,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v5";
+const SURUM = "v6";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
