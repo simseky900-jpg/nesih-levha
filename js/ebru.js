@@ -4,7 +4,7 @@ import { PALS, rng } from "./state.js";
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
-let ebruCv = null, ebruKey = "";
+const onbellek = new Map();   // önizleme ve kaydetme boyu ayrı saklanır
 
 /* Desenler:
    battal  – yalnız serpilmiş boya damlaları
@@ -13,11 +13,12 @@ let ebruCv = null, ebruKey = "";
    sal     – küçük damlalar + dikey ve yatay ince tarak + hafif dalga (şal ebrusu)
    bulbul  – damlalar + sarmal biz hareketleri (bülbül yuvası)
    hatip   – iç içe halka damlalar + hafif sarmal (hatip ebrusu) */
-export function makeEbru(W, H, S) {
-  const key = [W, H, S.pal, (PALS[S.pal] || []).join(), S.pat, S.seed].join();
-  if (key === ebruKey) return ebruCv;
+/* bolen: ebru, levha boyunun 1/bolen çözünürlüğünde hesaplanır (önizleme 3, kaydetme 2) */
+export function makeEbru(W, H, S, bolen = 3) {
+  const key = [W, H, bolen, S.pal, (PALS[S.pal] || []).join(), S.pat, S.seed].join();
+  if (onbellek.has(key)) return onbellek.get(key);
 
-  const w = Math.round(W / 3), h = Math.round(H / 3), R = rng(S.seed * 9973 + 1), pal = PALS[S.pal], ops = [], M = Math.max(w, h);
+  const w = Math.round(W / bolen), h = Math.round(H / bolen), R = rng(S.seed * 9973 + 1), pal = PALS[S.pal], ops = [], M = Math.max(w, h);
   const bg = rgb(pal[0]);
   const renkler = pal.slice(1).map(rgb);
   const pick = () => renkler[Math.floor(R() * renkler.length)];
@@ -81,10 +82,11 @@ export function makeEbru(W, H, S) {
       } else if (o.t === "w") px -= o.a * Math.sin(2 * Math.PI * py / o.p);
       else py -= o.a * Math.sin(2 * Math.PI * px / o.p);
     }
-    const n = (R() - .5) * 10, i = (y * w + x) * 4;
+    const n = (R() - .5) * 6, i = (y * w + x) * 4;
     D[i] = col[0] + n; D[i + 1] = col[1] + n; D[i + 2] = col[2] + n; D[i + 3] = 255;
   }
   x2.putImageData(img, 0, 0);
-  ebruCv = c; ebruKey = key;
+  if (onbellek.size >= 4) onbellek.delete(onbellek.keys().next().value);
+  onbellek.set(key, c);
   return c;
 }
