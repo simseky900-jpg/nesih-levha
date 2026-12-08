@@ -129,5 +129,16 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude)
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+const SURUM = "v4";
+const surumYeri = document.querySelector("#surum");
+if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
+  const ilkKontrol = !!navigator.serviceWorker.controller;
+  // yeni sürüm devreye girince sayfayı bir kez yenile, güncel dosyalar hemen görünsün
+  let yenilendi = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (ilkKontrol && !yenilendi) { yenilendi = true; location.reload(); }
+  });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+    .then(reg => reg.update()).catch(() => {});
+}
