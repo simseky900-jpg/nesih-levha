@@ -17,6 +17,11 @@ export const PRESETS = [
   ["Dualar", "Bârekallah", "بَارَكَ اللّٰهُ", ""],
   ["Dualar", "Hüve'l-Bâkî", "هُوَ الْبَاقِي", ""],
   ["Dualar", "Lâ gâlibe illallah", "لَا غَالِبَ إِلَّا اللّٰهُ", ""],
+  ["Dualar", "Allâhu ekber", "اَللّٰهُ أَكْبَرُ", ""],
+  ["Dualar", "Estağfirullah", "أَسْتَغْفِرُ اللّٰهَ الْعَظِيمَ", ""],
+  ["Dualar", "Rabbi yessir", "رَبِّ يَسِّرْ وَلَا تُعَسِّرْ\nرَبِّ تَمِّمْ بِالْخَيْرِ", ""],
+  ["Dualar", "Hasbî Rabbî", "حَسْبِي رَبِّي جَلَّ اللّٰهُ\nمَا فِي قَلْبِي غَيْرُ اللّٰهِ", ""],
+  ["Dualar", "Sübhâne Rabbiye'l-a'lâ", "سُبْحَانَ رَبِّيَ الْأَعْلٰى", ""],
 
   ["Ayetler", "İnne mea'l-usri yüsrâ", "إِنَّ مَعَ الْعُسْرِ يُسْرًا", "İnşirâh 94/6"],
   ["Ayetler", "Allah sabredenlerle", "إِنَّ اللّٰهَ مَعَ الصَّابِرِينَ", "Bakara 2/153"],
@@ -34,6 +39,15 @@ export const PRESETS = [
   ["Ayetler", "Rahmeten li'l-âlemîn", "وَمَا أَرْسَلْنَاكَ إِلَّا رَحْمَةً لِلْعَالَمِينَ", "Enbiyâ 21/107"],
   ["Ayetler", "Hasbiyallah", "حَسْبِيَ اللّٰهُ لَا إِلٰهَ إِلَّا هُوَ\nعَلَيْهِ تَوَكَّلْتُ", "Tevbe 9/129"],
   ["Ayetler", "Vallahü hayru'r-râzıkîn", "وَاللّٰهُ خَيْرُ الرَّازِقِينَ", "Cuma 62/11"],
+  ["Ayetler", "Âyetü'l-Kürsî (baş)", "اَللّٰهُ لَا إِلٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ", "Bakara 2/255"],
+  ["Ayetler", "Rabbişrah lî sadrî", "رَبِّ اشْرَحْ لِي صَدْرِي\nوَيَسِّرْ لِي أَمْرِي", "Tâhâ 20/25-26"],
+  ["Ayetler", "Lâ tahzen", "لَا تَحْزَنْ إِنَّ اللّٰهَ مَعَنَا", "Tevbe 9/40"],
+  ["Ayetler", "Mü'minler kardeştir", "إِنَّمَا الْمُؤْمِنُونَ إِخْوَةٌ", "Hucurât 49/10"],
+  ["Ayetler", "Ve le sevfe yu'tîke", "وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضٰى", "Duhâ 93/5"],
+  ["Ayetler", "Ve men yetevekkel", "وَمَنْ يَتَوَكَّلْ عَلَى اللّٰهِ فَهُوَ حَسْبُهُ", "Talâk 65/3"],
+  ["Ayetler", "Selâmün kavlen", "سَلَامٌ قَوْلًا مِنْ رَبٍّ رَحِيمٍ", "Yâsîn 36/58"],
+  ["Ayetler", "Allah muhsinleri sever", "إِنَّ اللّٰهَ يُحِبُّ الْمُحْسِنِينَ", "Bakara 2/195"],
+  ["Ayetler", "Vasbir", "وَاصْبِرْ وَمَا صَبْرُكَ إِلَّا بِاللّٰهِ", "Nahl 16/127"],
 
   ["Hadisler", "Ameller niyetlere göre", "إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ", "Buhârî"],
   ["Hadisler", "Allah güzeldir", "إِنَّ اللّٰهَ جَمِيلٌ يُحِبُّ الْجَمَالَ", "Müslim"],
@@ -47,6 +61,12 @@ export const PRESETS = [
   ["Hadisler", "Temizlik imanın yarısı", "الطُّهُورُ شَطْرُ الْإِيمَانِ", "Müslim"],
   ["Hadisler", "Kur'an'ı öğrenen", "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ", "Buhârî"],
   ["Hadisler", "Dua ibadetin özü", "الدُّعَاءُ مُخُّ الْعِبَادَةِ", "Tirmizî"],
+  ["Hadisler", "Kolaylaştırınız", "يَسِّرُوا وَلَا تُعَسِّرُوا\nوَبَشِّرُوا وَلَا تُنَفِّرُوا", "Buhârî"],
+  ["Hadisler", "Müslüman kimdir", "الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ\nمِنْ لِسَانِهِ وَيَدِهِ", "Buhârî"],
+  ["Hadisler", "Öfkelenme", "لَا تَغْضَبْ", "Buhârî"],
+  ["Hadisler", "Nerede olursan ol", "اِتَّقِ اللّٰهَ حَيْثُمَا كُنْتَ", "Tirmizî"],
+  ["Hadisler", "Kişi sevdiğiyle", "الْمَرْءُ مَعَ مَنْ أَحَبَّ", "Buhârî"],
+  ["Hadisler", "Susan kurtulur", "مَنْ صَمَتَ نَجَا", "Tirmizî"],
 
   ["Esmâ", "Yâ Allah", "يَا اللّٰهُ", ""],
   ["Esmâ", "Yâ Rahmân", "يَا رَحْمٰنُ", ""],
@@ -58,13 +78,24 @@ export const PRESETS = [
   ["Esmâ", "Yâ Rezzâk", "يَا رَزَّاقُ", ""],
   ["Esmâ", "Yâ Sabûr", "يَا صَبُورُ", ""],
   ["Esmâ", "Yâ Şâfî", "يَا شَافِي", ""],
+  ["Esmâ", "Yâ Kerîm", "يَا كَرِيمُ", ""],
+  ["Esmâ", "Yâ Hakîm", "يَا حَكِيمُ", ""],
+  ["Esmâ", "Yâ Mücîb", "يَا مُجِيبُ", ""],
+  ["Esmâ", "Yâ Nûr", "يَا نُورُ", ""],
+  ["Esmâ", "Yâ Settâr", "يَا سَتَّارُ", ""],
+  ["Esmâ", "Yâ Gaffâr", "يَا غَفَّارُ", ""],
+  ["Esmâ", "Yâ Selâm", "يَا سَلَامُ", ""],
+  ["Esmâ", "Yâ Hû", "يَا هُوَ", ""],
 
   ["Sözler", "Bu da geçer", "بو دخی كچر يا هو", ""],
   ["Sözler", "Edeb yâ Hû", "ادب یا هو", ""],
   ["Sözler", "Sabır ile koruk helva olur", "صبر ایله قوروق\nحلوا اولور", ""],
   ["Sözler", "Her kemâlin bir zevâli var", "هر كمالڭ بر زوالی وار", ""],
   ["Sözler", "Aşk olsun", "عشق اولسون", ""],
-  ["Sözler", "Sabreden derviş", "صبر ایدن درویش\nمرادینه ایرمش", ""]
+  ["Sözler", "Sabreden derviş", "صبر ایدن درویش\nمرادینه ایرمش", ""],
+  ["Sözler", "Edeb bir tâcdır", "ادب بر تاجدر نور خدادن\nگی اول تاجی امین اول هر بلادن", ""],
+  ["Sözler", "Yâ Hazret-i Mevlânâ", "یا حضرت مولانا", ""],
+  ["Sözler", "Hû", "هُوَ", ""]
 ];
 
 /* Ebru renk takımları: [zemin, boyalar…] */
@@ -78,7 +109,13 @@ export const PALS = {
   "Lâle devri": ["#f6efe2", "#e7a6b4", "#9cc3a1", "#f2d79a", "#7a9cc6"],
   Sedef:  ["#f4f1ea", "#c9c3d9", "#e8d5c4", "#b7d0d4", "#d9c4a0"],
   Zümrüt: ["#eef0e2", "#1f6b4a", "#6ea86a", "#c9a24a", "#0f3a2a"],
-  Gece:   ["#1a2142", "#3b4f8f", "#c9a24a", "#e8dcc0", "#5a2e5e"]
+  Gece:   ["#1a2142", "#3b4f8f", "#c9a24a", "#e8dcc0", "#5a2e5e"],
+  // pastel takımlar
+  "Pastel gül": ["#fbf5f0", "#f4c7c3", "#c9e4de", "#f7e1b5", "#d7c8e8"],
+  Bahar:   ["#f7f5ec", "#b8e0d2", "#f6d6ad", "#eac4d5", "#a9c6e8"],
+  Lavanta: ["#f6f3f8", "#cdb4db", "#ffc8dd", "#bde0fe", "#a2d2ff"],
+  Şeftali: ["#fbf3ea", "#ffcdb2", "#e5989b", "#b5838d", "#ffe5d9"],
+  Nane:    ["#f2f7f2", "#b7e4c7", "#95d5b2", "#d8f3dc", "#f1e3b5"]
 };
 
 /* "Renk ekle" ile sırayla önerilen klasik boyalar (ebru boyaları ve tezhip renkleri) */
@@ -92,7 +129,13 @@ export const TEZHIPLER = {
   "Zümrüt-altın":   { zemin: "#123f30", maden: "altin", renkler: ["#b3262c", "#f4efe2", "#e3a83f"] },
   "Firuze-altın":   { zemin: "#0f5560", maden: "altin", renkler: ["#b3262c", "#f4efe2", "#14275a"] },
   "Siyah-altın":    { zemin: "#15130f", maden: "altin", renkler: ["#b3262c", "#1d4e89", "#f4efe2"] },
-  "Lâcivert-gümüş": { zemin: "#14275a", maden: "sim", renkler: ["#b3262c", "#e8ebee"] }
+  "Lâcivert-gümüş": { zemin: "#14275a", maden: "sim", renkler: ["#b3262c", "#e8ebee"] },
+  "Kahve-altın":    { zemin: "#3e2618", maden: "altin", renkler: ["#c0392b", "#f4efe2", "#2d6e4e"] },
+  "Siyah-gümüş":    { zemin: "#121214", maden: "sim", renkler: ["#3f7fbf", "#e8ebee", "#b3262c"] },
+  "Pastel gül-altın":  { zemin: "#b97a85", maden: "altin", renkler: ["#fff4f0", "#7d9cc0", "#f2d79a"] },
+  "Pastel mavi-altın": { zemin: "#6f8fb5", maden: "altin", renkler: ["#fff4f0", "#e7a6b4", "#f2d79a"] },
+  "Fıstık-altın":      { zemin: "#7f9f7a", maden: "altin", renkler: ["#fff4f0", "#e7a6b4", "#7d9cc0"] },
+  "Lavanta-gümüş":     { zemin: "#8e7ba8", maden: "sim", renkler: ["#fff4f0", "#f4c7c3", "#bde0fe"] }
 };
 
 /* Kâğıt renkleri: [orta, kenar] */
@@ -116,12 +159,12 @@ const ekranOrani = (() => {
   try { const a = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height), r = a / b; if (r >= 1.5 && r <= 2.5) return r; } catch (e) {}
   return 19.5 / 9;
 })();
-export const SIZES = { dik: [1200, 1600], yatay: [1600, 1200], kare: [1400, 1400], telefon: [1170, Math.round(1170 * ekranOrani)] };
+export const SIZES = { dik: [1200, 1600], yatay: [1600, 1200], kare: [1400, 1400], telefon: [1170, Math.round(1170 * Math.min(ekranOrani, 2))] };
 
 export const S = {
   txt: PRESETS[0][2], font: "Amiri", ink: "İs mürekkebi", hrk: true, sig: "", pal: "Lale", pat: "battal", frm: "tam", ori: "dik",
   seed: 7, size: 100, yasla: true, duzen: "oto", tz: "Lâcivert-altın", kagit: "Aharlı krem", isleme: "yok", sayfa: "duz",
-  kat: "Dualar", kelime: {}, cetvel: false,
+  kat: "Dualar", kelime: {}, cetvel: false, tigTur: "klasik", varak: false,
   ozelPal: ["#f1e6d0", "#b3263a", "#1d4e89", "#e3a83f"],
   ozelTz: { zemin: "#14275a", maden: "altin", renkler: ["#b3262c", "#f4efe2"] }
 };
