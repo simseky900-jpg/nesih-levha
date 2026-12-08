@@ -14,7 +14,7 @@ let ebruCv = null, ebruKey = "";
    bulbul  – damlalar + sarmal biz hareketleri (bülbül yuvası)
    hatip   – iç içe halka damlalar + hafif sarmal (hatip ebrusu) */
 export function makeEbru(W, H, S) {
-  const key = [W, H, S.pal, S.pat, S.seed].join();
+  const key = [W, H, S.pal, (PALS[S.pal] || []).join(), S.pat, S.seed].join();
   if (key === ebruKey) return ebruCv;
 
   const w = Math.round(W / 3), h = Math.round(H / 3), R = rng(S.seed * 9973 + 1), pal = PALS[S.pal], ops = [], M = Math.max(w, h);
