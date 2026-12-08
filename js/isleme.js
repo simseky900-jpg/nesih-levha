@@ -87,6 +87,37 @@ export function zeminIslemesi(ctx, A, S) {
     ctx.restore();
     hatayi(ctx, cx, cy, Math.min(rx, ry) * .3, 8);
     for (const [x, y] of [[cx, iy0], [cx, iy1], [ix0, cy], [ix1, cy]]) { semseYolu(ctx, x, y, W * .12, H * .08, 10, .1); ctx.stroke(); }
+  } else if (S.isleme === "kufi") {
+    // murabba kûfî dokusu: kare sarmal (meander) karolar, dönüşümlü çevrilmiş
+    const s = m * .1, b = s / 7;
+    for (let r = 0, y = iy0; y < iy1; r++, y += s) for (let c = 0, x = ix0; x < ix1; c++, x += s) {
+      ctx.save(); ctx.translate(x + s / 2, y + s / 2); ctx.rotate(((r + c) % 4) * Math.PI / 2);
+      // dıştan içe kare sarmal
+      const yol = [[-3, -3], [3, -3], [3, 3], [-2, 3], [-2, -1], [1, -1], [1, 1], [0, 1]];
+      ctx.lineWidth = b * .9; ctx.lineJoin = "miter"; ctx.lineCap = "butt"; ctx.beginPath();
+      yol.forEach(([px, py], i) => i ? ctx.lineTo(px * b, py * b) : ctx.moveTo(px * b, py * b)); ctx.stroke();
+      ctx.restore();
+    }
+  } else if (S.isleme === "yazi") {
+    // yazı dokusu: küçük "هو" ve "الله" kelimeleri, eğik ve sık
+    const s = m * .085, k = ["هو", "الله", "يا حي", "يا قيوم"];
+    ctx.font = `${Math.round(m * .04)}px "Amiri"`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.direction = "rtl";
+    for (let r = 0, y = iy0; y < iy1 + s; r++, y += s * .8) for (let c = 0, x = ix0 + (r % 2) * s / 2; x < ix1 + s; c++, x += s) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate((R() - .5) * 1.2); ctx.fillText(k[(r * 3 + c) % k.length], 0, 0); ctx.restore();
+    }
+  } else if (S.isleme === "zencerek") {
+    // zencerek: iç içe geçmiş halkalar zinciri
+    const s = m * .09, r = s * .36;
+    for (let y = iy0; y < iy1 + s; y += s) for (let x = ix0; x < ix1 + s; x += s) {
+      for (const [dx, dy] of [[0, 0], [s / 2, s / 2]]) { ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, 7); ctx.stroke(); }
+    }
+  } else if (S.isleme === "cintemani") {
+    // çintemani: üç benek ve altında çift dalga
+    const s = m * .14, r = s * .1;
+    for (let row = 0, y = iy0 + s * .3; y < iy1 + s; row++, y += s * .75) for (let x = ix0 + (row % 2) * s / 2; x < ix1 + s; x += s) {
+      for (const [dx, dy] of [[-r * 1.15, 0], [r * 1.15, 0], [0, -r * 1.9]]) { ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x + dx, y + dy, r * .35, 0, 7); ctx.fill(); }
+      for (const d of [r * 1.9, r * 2.6]) { ctx.beginPath(); ctx.moveTo(x - s * .3, y + d); ctx.bezierCurveTo(x - s * .15, y + d - r, x - s * .05, y + d + r, x + s * .1, y + d); ctx.quadraticCurveTo(x + s * .2, y + d - r * .6, x + s * .3, y + d); ctx.stroke(); }
+    }
   } else if (S.isleme === "geometrik") {
     // sekiz kollu yıldızlar ve onları bağlayan çizgiler
     const s = m * .14, r = s * .3;
@@ -99,14 +130,55 @@ export function zeminIslemesi(ctx, A, S) {
   ctx.restore();
 }
 
+/* Altın varak süs: kâğıdın kenarında altın halkâri dal şeridi, köşelerde gülbezek ve serpme varak parçaları */
+export function varakSusu(ctx, A, S) {
+  if (!S.varak) return;
+  const { x0, y0, x1, y1, ii, m, gold, kagit } = A;
+  const d = ii + m * .03, a0 = x0 + d, b0 = y0 + d, a1 = x1 - d, b1 = y1 - d, gen = m * .045;
+  ctx.save(); ctx.strokeStyle = gold; ctx.fillStyle = gold; ctx.lineCap = "round";
+  // şeridin iki yanında ince altın cetvel
+  ctx.lineWidth = m * .002;
+  ctx.strokeRect(a0, b0, a1 - a0, b1 - b0); ctx.strokeRect(a0 + gen, b0 + gen, a1 - a0 - 2 * gen, b1 - b0 - 2 * gen);
+  const yanlar = [[a0 + gen, b0 + gen / 2, 0, a1 - a0 - 2 * gen], [a1 - gen / 2, b0 + gen, Math.PI / 2, b1 - b0 - 2 * gen],
+                  [a1 - gen, b1 - gen / 2, Math.PI, a1 - a0 - 2 * gen], [a0 + gen / 2, b1 - gen, -Math.PI / 2, b1 - b0 - 2 * gen]];
+  for (const [sx, sy, rot, L] of yanlar) {
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(rot);
+    const n = Math.max(2, Math.round(L / (gen * 2.2))), P = L / n, amp = gen * .22;
+    ctx.lineWidth = m * .0022; ctx.beginPath();
+    for (let t = 0; t <= L; t += 2) { const y = amp * Math.sin(2 * Math.PI * t / P); t ? ctx.lineTo(t, y) : ctx.moveTo(t, y); }
+    ctx.stroke();
+    for (let i = 0; i < n * 2; i++) {
+      const t = P * (i + .5) / 2, yukari = i % 2 === 0, y = amp * Math.sin(2 * Math.PI * t / P);
+      yaprak(ctx, t + P * .08, y + (yukari ? -gen * .16 : gen * .16), gen * .17, yukari ? -.5 : .5);
+      ctx.beginPath(); ctx.arc(t - P * .12, y + (yukari ? gen * .12 : -gen * .12), gen * .045, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+  for (const [x, y] of [[a0 + gen / 2, b0 + gen / 2], [a1 - gen / 2, b0 + gen / 2], [a1 - gen / 2, b1 - gen / 2], [a0 + gen / 2, b1 - gen / 2]])
+    rosette(ctx, x, y, gen * .42, gold, kagit[0]);
+  // serpme varak: köşelere yakın düzensiz altın yaprakçıklar
+  const R = rng(29);
+  for (const [cx, cy] of [[a0, b0], [a1, b0], [a1, b1], [a0, b1]])
+    for (let i = 0; i < 26; i++) {
+      const ang = R() * Math.PI * 2, dist = gen * (1.2 + R() * 2.8), px = cx + Math.cos(ang) * dist, py = cy + Math.sin(ang) * dist;
+      if (px < a0 + gen * 1.1 || px > a1 - gen * 1.1 || py < b0 + gen * 1.1 || py > b1 - gen * 1.1) continue;
+      const s = gen * (.05 + R() * .14);
+      ctx.globalAlpha = .55 + R() * .4; ctx.beginPath();
+      for (let k = 0; k < 5; k++) { const aa = k / 5 * Math.PI * 2 + R() * .6, rr = s * (.6 + R() * .6); k ? ctx.lineTo(px + Math.cos(aa) * rr, py + Math.sin(aa) * rr) : ctx.moveTo(px + Math.cos(aa) * rr, py + Math.sin(aa) * rr); }
+      ctx.closePath(); ctx.fill();
+    }
+  ctx.restore();
+}
+
 /* Sayfa tipine göre süsü çizer ve yazının gireceği kutuları döndürür.
    Her kutu: {x0,y0,x1,y1, rol: "tum" | "ust" | "alt"} */
 export function sayfaDuzeni(ctx, A, S) {
   const { x0, y0, x1, y1, ii, kr, hasK, m, gold, zemin, kagit, maden } = A;
-  const padX = m * .045 + (hasK ? kr * .12 : 0), padY = (hasK ? kr * .8 : 0) + m * .05;
+  const vk = S.varak ? m * .08 : 0;   // altın varak şeridi için pay
+  const padX = Math.max(m * .045 + (hasK ? kr * .12 : 0), vk), padY = Math.max((hasK ? kr * .8 : 0) + m * .05, vk);
   const imza = S.sig ? m * .05 : 0;
   // telefon duvar kâğıdı: üstte kilit ekranı saati, altta düğmeler için boş alan
-  const tel = S.ori === "telefon", ust = tel ? (y1 - y0) * .2 : 0, alt = tel ? (y1 - y0) * .1 : 0;
+  const tel = S.ori === "telefon", ust = tel ? (y1 - y0) * .16 : 0, alt = tel ? (y1 - y0) * .07 : 0;
   const X0 = x0 + ii + padX, X1 = x1 - ii - padX, Y0 = y0 + ii + Math.max(padY, ust), Y1 = y1 - ii - Math.max(padY, alt) - imza;
 
   if (S.sayfa === "semse") {
