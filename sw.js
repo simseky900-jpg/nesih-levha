@@ -1,7 +1,7 @@
 /* Uygulamayı internetsiz de çalıştırır.
    İnternet varken her dosyayı önce sunucudan alır (en yeni sürüm gelir) ve önbelleği tazeler;
    internet yoksa önbellekteki kopyayı verir. Bir dosya değiştiğinde SURUM'ü ve main.js'teki SURUM'ü artırın. */
-const SURUM = "nesih-levha-v11";
+const SURUM = "nesih-levha-v12";
 const DOSYALAR = [
   "./", "index.html", "manifest.webmanifest",
   "css/style.css", "css/fonts.css",
@@ -11,7 +11,7 @@ const DOSYALAR = [
   "fonts/Amiri-700-latin.woff2", "fonts/Amiri-700-latin-ext.woff2",
   "fonts/Inter-400-latin.woff2", "fonts/Inter-400-latin-ext.woff2",
   "fonts/NotoNaskhArabic-400-arabic.woff2", "fonts/NotoNaskhArabic-400-latin.woff2", "fonts/NotoNaskhArabic-400-latin-ext.woff2",
-  "fonts/ScheherazadeNew-400-arabic.woff2", "fonts/ScheherazadeNew-400-latin.woff2", "fonts/ScheherazadeNew-400-latin-ext.woff2", "fonts/NotoNastaliqUrdu-400-arabic.woff2", "fonts/Katibeh-400-arabic.woff2", "fonts/ReemKufi-arabic.woff2"
+  "fonts/ScheherazadeNew-400-arabic.woff2", "fonts/ScheherazadeNew-400-latin.woff2", "fonts/ScheherazadeNew-400-latin-ext.woff2", "fonts/NotoNastaliqUrdu-400-arabic.woff2", "fonts/Katibeh-400-arabic.woff2", "fonts/ReemKufi-arabic.woff2", "fonts/ArefRuqaa-400-arabic.woff2"
 ];
 
 self.addEventListener("install", e => {
