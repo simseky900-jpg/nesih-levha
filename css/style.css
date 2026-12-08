@@ -1,0 +1,50 @@
+/* VOICE: sakin, zarif, müze vitrini gibi; az renk, ince işçilik.
+   IDEA: hattatın masası — ortada levha, yanda kalem kutusu gibi düzenli ayarlar.
+   PICTURE: canlı çizilen levhanın kendisi: ebru pervaz, altın cetvel, tezhip, aharlı kâğıt.
+   COLOUR and TYPE: lacivert (lapis) zemin, ahar kâğıdı beyazı, tek vurgu altın; Amiri başlık, Inter gövde.
+   LAYOUT: geniş ekranda levha solda büyük, ayarlar sağda; dar ekranda başlık, levha, ayarlar. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f4ee,#0d1326);--panel:light-dark(#ffffff,#141c36);--ink:light-dark(#18203a,#ebe6d9);--mute:light-dark(#5b6178,#a3a8bd);--line:light-dark(#dcd6c8,#2a3356);--lapis:light-dark(#1f3a6b,#8fb0ea);--gold:light-dark(#9a7426,#d9b866)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,select,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* başlık */
+header.band{padding-bottom:8px}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Amiri,serif;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:8px 0 0;max-width:62ch}
+
+/* çalışma alanı */
+.work{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.stage{position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(10px,2vw,22px)}
+.stage canvas{display:block;width:100%;height:auto;border-radius:3px;box-shadow:0 18px 40px -18px rgba(10,20,50,.55)}
+.status{font-size:13px;color:var(--mute);margin-top:10px;min-height:20px}
+.ctl{display:grid;gap:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.box h2{font:600 15px/1.3 Inter,sans-serif;margin:0 0 12px}
+label.l{display:block;font-size:13px;color:var(--mute);margin:0 0 6px}
+textarea,input[type=text],select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+textarea:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#txt{font:26px/1.9 Amiri,serif;min-height:120px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--lapis);background:color-mix(in srgb,var(--lapis) 12%,transparent)}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sw{display:inline-flex;gap:2px;margin-inline-end:8px;vertical-align:-2px}.sw i{width:10px;height:14px;border-radius:2px;display:block}
+.btn{border:0;border-radius:10px;padding:12px 18px;min-height:44px;cursor:pointer;font-weight:600;background:var(--lapis);color:light-dark(#fff,#0d1326)}
+.btn.alt{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.tog input{width:20px;height:20px;accent-color:var(--lapis)}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+#tr[hidden]{display:none}
+@media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr)}}
+
+/* alt bilgi ve tam boy görünüm */
+footer{color:var(--mute);font-size:13px;padding-top:0}
+.ov{position:fixed;inset:0;background:rgba(6,10,24,.88);display:none;place-items:center;padding:16px;z-index:9}
+.ov.on{display:grid}.ov img{max-width:100%;max-height:82vh;border-radius:4px}
+.ov p{color:#eee;text-align:center;margin:10px 0 0;font-size:14px}
