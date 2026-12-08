@@ -1,4 +1,4 @@
-/* Levhayı birleştirir ve arayüz kontrollerini bağlar */
+﻿/* Levhayı birleştirir ve arayüz kontrollerini bağlar */
 import { $, PRESETS, PALS, SIZES, S, save, esc } from "./state.js";
 import { makeEbru } from "./ebru.js";
 import { drawFrame } from "./tezhip.js";
@@ -52,28 +52,47 @@ $("#presets").addEventListener("click", e => {
 });
 $("#pals").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.pal = b.dataset.p; palChips(); redraw(); });
 $("#newEbru").addEventListener("click", () => { S.seed = Math.floor(Math.random() * 1e6); redraw(); });
-$("#open").addEventListener("click", () => { $("#ovImg").src = cv.toDataURL("image/png"); $("#ov").classList.add("on"); });
+const ovYazi = $("#ov p"), OV_VARSAYILAN = ovYazi.textContent;
+const tamBoyAc = mesaj => {
+  $("#ovImg").src = cv.toDataURL("image/png");
+  ovYazi.textContent = mesaj || OV_VARSAYILAN;
+  $("#ov").classList.add("on");
+};
+$("#open").addEventListener("click", () => tamBoyAc());
 $("#ov").addEventListener("click", () => $("#ov").classList.remove("on"));
 
-/* --- kaydetme: Claude içinde indirme yeteneği, yerelde doğrudan indirme --- */
+/* --- kaydetme ---
+   Telefon paylaşma menüsünü yalnız dokunma anında açar: görsel bu yüzden beklemeden (eşzamanlı) hazırlanır.
+   Menü açılamazsa görsel tam ekran açılır; uzun basınca kaydedilir. */
+const pngDosyasi = () => {
+  const veri = atob(cv.toDataURL("image/png").split(",")[1]);
+  const baytlar = new Uint8Array(veri.length);
+  for (let i = 0; i < veri.length; i++) baytlar[i] = veri.charCodeAt(i);
+  return new File([baytlar], "nesih-levha.png", { type: "image/png" });
+};
+const UZUN_BAS = "Görsele uzun basın ve “Resmi kaydet” ya da “Fotoğraflara ekle”yi seçin. Kapatmak için dokunun.";
 let dls = null;
 $("#dl").addEventListener("click", () => {
-  cv.toBlob(async b => {
-    if (dls) {
-      try { await dls.save({ filename: "nesih-levha.png", data: b }); st.textContent = "Levha kaydedildi."; }
-      catch (e) { st.textContent = "Kaydedilmedi; “Görseli tam boy aç” ile de kaydedebilirsiniz."; }
-      return;
-    }
-    // telefonda paylaşma menüsü: Fotoğraflara kaydet, WhatsApp'a gönder…
-    const file = new File([b], "nesih-levha.png", { type: "image/png" });
-    if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: "Nesih levha" }); st.textContent = "Levha paylaşıldı."; return; }
-      catch (e) { if (e.name === "AbortError") return; }
-    }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "nesih-levha.png";
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    st.textContent = "Levha indirildi.";
-  }, "image/png");
+  const file = pngDosyasi();
+  if (dls) {
+    dls.save({ filename: "nesih-levha.png", data: file })
+      .then(() => { st.textContent = "Levha kaydedildi."; })
+      .catch(() => { st.textContent = "Kaydedilmedi; “Görseli tam boy aç” ile de kaydedebilirsiniz."; });
+    return;
+  }
+  const telefon = matchMedia("(pointer:coarse)").matches;
+  if (telefon) {
+    if (navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file], title: "Nesih levha" })
+        .then(() => { st.textContent = "Levha paylaşıldı / kaydedildi."; })
+        .catch(e => { if (e.name !== "AbortError") tamBoyAc(UZUN_BAS); });
+    } else tamBoyAc(UZUN_BAS);
+    return;
+  }
+  // bilgisayar: doğrudan indir
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "nesih-levha.png";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  st.textContent = "Levha indirildi.";
 });
 
 /* --- isteğe bağlı yetenekler (yalnızca Claude içinde çalışırken) --- */
@@ -129,7 +148,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v4";
+const SURUM = "v5";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
