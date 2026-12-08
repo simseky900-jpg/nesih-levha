@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nesih Levha Atölyesi</title>
+<meta name="claude:search" content="Nesih hattıyla hat levhası hazırlama aracı. Arap harfli ya da Osmanlıca bir metin yazılır veya hazır dualardan biri seçilir; araç onu ebru pervazlı, tezhipli, aharlı kâğıt üzerinde bir levhaya dizer. Ebru renkleri, desen, tezhip çerçevesi, yazı tipi ve mürekkep rengi değiştirilebilir, levha PNG olarak kaydedilir. Hat sanatı, levha, ebru, tezhip, Osmanlıca yazı aracı.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14275a">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nesih Levha">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Nesih Levha Atölyesi</h1>
+<p class="sub">Metni yazın ya da hazır bir ibare seçin; levha ebru pervazı, altın cetveli ve tezhibiyle aharlı kâğıda nesih hattıyla dizilsin.</p>
+</div></header>
+
+<main class="band" style="padding-top:16px"><div class="wrap work">
+<section class="stage" aria-label="Levha önizlemesi">
+<canvas id="cv" width="1200" height="1600" role="img" aria-label="Hat levhası"></canvas>
+<div class="status" id="st">Levha hazırlanıyor…</div>
+<div class="acts" style="margin-top:6px">
+<button class="btn" id="dl">PNG olarak kaydet</button>
+<button class="btn alt" id="open">Görseli tam boy aç</button>
+<button class="btn alt" id="newEbru">Yeni ebru</button>
+</div>
+</section>
+
+<div class="ctl">
+<section class="box">
+<h2>Levha</h2>
+<label class="l">Biçim</label>
+<div class="chips" id="oris" style="margin-top:0" role="group" aria-label="Levha biçimi">
+<button class="chip" data-o="dik">▯ Dikey</button><button class="chip" data-o="yatay">▭ Yatay</button><button class="chip" data-o="kare">□ Kare</button></div>
+<label class="l" for="size" style="margin-top:16px">Yazı boyutu: <b id="sizeV"></b></label>
+<input type="range" id="size" min="30" max="100" step="1" style="width:100%;min-height:44px;accent-color:var(--lapis)">
+<p class="hint" style="margin-top:2px">%100, yazının levhaya sığan en büyük hâlidir.</p>
+</section>
+
+<section class="box">
+<h2>Metin</h2>
+<label class="l" for="txt">Arap harfli metin (her satır levhada ayrı satır olur)</label>
+<textarea id="txt" dir="rtl" lang="ar" spellcheck="false"></textarea>
+<div class="chips" id="presets"></div>
+<div id="tr" style="margin-top:16px">
+<label class="l" for="lat">Latin harfli Türkçe metni Osmanlıcaya çevir</label>
+<textarea id="lat" rows="2" placeholder="Örn. Sabreden derviş muradına ermiş"></textarea>
+<div class="acts" style="margin-top:10px"><button class="btn alt" id="trBtn">Osmanlıcaya çevir</button></div>
+<p class="hint" id="trSt">Çeviri hazırlanıyor…</p>
+</div>
+</section>
+
+<section class="box">
+<h2>Hat</h2>
+<div class="row">
+<div><label class="l" for="font">Yazı tipi</label><select id="font">
+<option value="Amiri">Amiri (klasik nesih)</option>
+<option value="Scheherazade New">Scheherazade (geniş)</option>
+<option value="Noto Naskh Arabic">Noto Naskh (sade)</option></select></div>
+<div><label class="l" for="ink">Mürekkep</label><select id="ink">
+<option value="#141210">İs mürekkebi</option><option value="#1b2a5c">Lacivert</option>
+<option value="#6e1423">Lal (bordo)</option><option value="gold">Zer (altın)</option></select></div>
+</div>
+<label class="tog"><input type="checkbox" id="hrk" checked> Harekeleri göster</label>
+<label class="l" for="sig">Ketebe / imza (isteğe bağlı, levhanın sol altına)</label>
+<input type="text" id="sig" dir="auto" placeholder="Örn. كتبه الفقير ١٤٤٨">
+</section>
+
+<section class="box">
+<h2>Ebru ve tezhip</h2>
+<label class="l">Ebru renkleri</label>
+<div class="chips" id="pals" style="margin-top:0"></div>
+<div class="row" style="margin-top:14px">
+<div><label class="l" for="pat">Ebru deseni</label><select id="pat">
+<option value="battal">Battal</option><option value="tarak">Taraklı</option><option value="gelgit">Gelgit</option></select></div>
+<div><label class="l" for="frm">Tezhip</label><select id="frm">
+<option value="sade">Altın cetvel</option><option value="bordur">Bordürlü</option>
+<option value="kose">Köşebentli</option><option value="tam" selected>Bordür ve köşebent</option></select></div>
+</div>
+</section>
+</div>
+</div></main>
+
+<footer class="band"><div class="wrap">Ebru her seferinde tarayıcıda yeniden “atılır”; aynı deseni korumak için “Yeni ebru”ya basmayın. Çıktı 1200–1600 piksel genişliğinde PNG’dir.</div></footer>
+<div class="ov" id="ov" role="dialog" aria-label="Levha görseli"><div><img id="ovImg" alt="Levha"><p>Kaydetmek için görsele uzun basın ya da sağ tıklayın. Kapatmak için dokunun.</p></div></div>
+</body>
+</html>
