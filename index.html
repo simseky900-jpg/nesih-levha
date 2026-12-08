@@ -75,9 +75,11 @@
 <div><label class="l" for="font">Yazı tipi</label><select id="font">
 <option value="Amiri">Amiri (klasik nesih)</option>
 <option value="Scheherazade New">Scheherazade (geniş)</option>
-<option value="Noto Naskh Arabic">Noto Naskh (sade)</option></select></div>
+<option value="Noto Naskh Arabic">Noto Naskh (sade)</option><option value="Katibeh">Sülüs etkili başlık (Katibeh)</option><option value="Noto Nastaliq Urdu">Ta'lik (Nesta'lik)</option></select></div>
 <div><label class="l" for="ink">Mürekkep</label><select id="ink"></select></div>
 </div>
+<div class="acts" style="margin-top:10px"><label class="btn alt" style="display:inline-flex;align-items:center">Kendi yazı tipini yükle<input type="file" id="fontYukle" accept=".ttf,.otf,.woff,.woff2" hidden></label></div>
+<p class="hint" id="fontSt">Elinizdeki bir sülüs ya da ta'lik yazı tipi dosyasını (.ttf / .otf) yükleyebilirsiniz; bu cihazda saklanır.</p>
 <label class="tog"><input type="checkbox" id="hrk" checked> Harekeleri göster</label>
 <label class="l" for="sig">Ketebe / imza (isteğe bağlı, levhanın sol altına)</label>
 <input type="text" id="sig" dir="auto" placeholder="Örn. كتبه الفقير ١٤٤٨">
@@ -85,7 +87,10 @@
 
 <section class="box">
 <h2>Ebru ve tezhip</h2>
-<label class="l">Ebru renkleri</label>
+<label class="l">Levhada neler olsun? (dokunarak ekleyip çıkarın)</label>
+<div class="chips" id="parca" style="margin-top:0" role="group" aria-label="Levha parçaları">
+<button class="chip" data-k="ebru">Ebru</button><button class="chip" data-k="altin">Altın cetvel</button><button class="chip" data-k="bordur">Bordür</button><button class="chip" data-k="kose">Köşebent</button><button class="chip" data-k="tig">Tığ ve tepelik</button></div>
+<label class="l" style="margin-top:14px">Ebru renkleri</label>
 <div class="chips" id="pals" style="margin-top:0"></div>
 <div class="renkler" id="ozelPal" aria-label="Özel ebru renkleri"></div>
 <p class="hint" style="margin-top:4px">İlk kutu zemin rengidir. Bir renge dokunup değiştirin; “+ Renk ekle” her basışta başka bir boya ekler.</p>
@@ -93,9 +98,6 @@
 <div><label class="l" for="pat">Ebru deseni</label><select id="pat">
 <option value="battal">Battal</option><option value="tarak">Taraklı</option><option value="gelgit">Gelgit</option>
 <option value="sal">Şal</option><option value="bulbul">Bülbül yuvası</option><option value="hatip">Hatip</option></select></div>
-<div><label class="l" for="frm">Tezhip</label><select id="frm">
-<option value="sade">Altın cetvel</option><option value="bordur">Bordürlü</option>
-<option value="kose">Köşebentli</option><option value="tam" selected>Bordür ve köşebent</option><option value="tig">Tığlı murakka (tepelikli)</option></select></div>
 <div><label class="l" for="tz">Tezhip renkleri</label><select id="tz"></select></div>
 <div><label class="l" for="kagit">Kâğıt</label><select id="kagit"></select></div>
 </div>
