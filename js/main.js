@@ -118,30 +118,49 @@ miniCv.addEventListener("click", () => mini.classList.toggle("buyuk"));
 $("#miniUst").addEventListener("click", () => { mini.classList.remove("buyuk"); cv.scrollIntoView({ behavior: "smooth", block: "start" }); });
 
 /* --- çizim --- */
-let kelimeListesi = [], hazirDosya = null, cizimNo = 0;
+let kelimeListesi = [], hazirDosya = null, cizimNo = 0, hazirBekleyen = [];
+/* Levhayı verilen tuvale çizer. K: büyütme (önizleme 1, kaydetme 2), bolen: ebru inceliği */
+async function cizim(c, K, bolen) {
+  const [W0, H0] = SIZES[S.ori], W = W0 * K, H = H0 * K;
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const x = c.getContext("2d");
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  if (S.ebru !== false) x.drawImage(makeEbru(W, H, S, bolen), 0, 0, W, H);
+  const A = drawFrame(x, W, H, S);
+  zeminIslemesi(x, A, S);
+  varakSusu(x, A, S);
+  const kutular = sayfaDuzeni(x, A, S);
+  A.kosebentler();
+  return drawText(x, S, A, kutular);
+}
+const KAYIT_K = 2;
 async function draw() {
   const no = ++cizimNo;
-  const [W, H] = SIZES[S.ori];
-  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   st.textContent = "Ebru atılıyor…";
   hazirDosya = null;
   await new Promise(r => setTimeout(r, 20)); // durum yazısı görünsün; rAF arka plan sekmesinde hiç çalışmayabilir
 
-  ctx.imageSmoothingQuality = "high";
-  if (S.ebru !== false) ctx.drawImage(makeEbru(W, H, S), 0, 0, W, H);
-  const A = drawFrame(ctx, W, H, S);
-  zeminIslemesi(ctx, A, S);
-  varakSusu(ctx, A, S);
-  const kutular = sayfaDuzeni(ctx, A, S);
-  A.kosebentler();
-  kelimeListesi = await drawText(ctx, S, A, kutular);
+  kelimeListesi = await cizim(cv, 1, 3);
   kelimeChips();
   miniGuncelle();
+  const [W, H] = SIZES[S.ori];
+  st.textContent = `Kaydedilecek görsel: ${W * KAYIT_K}×${H * KAYIT_K} piksel · ${S.font}`;
 
-  st.textContent = `${W}×${H} piksel · ${S.font} · ${S.pal} ebru`;
-  // Kaydet'e basıldığında beklemeden paylaşılabilsin diye PNG dosyası şimdiden hazırlanır.
-  cv.toBlob(b => { if (b && no === cizimNo) hazirDosya = new File([b], "nesih-levha.png", { type: "image/png" }); }, "image/png");
+  // Kaydet'e basıldığında beklemeden paylaşılabilsin diye yüksek çözünürlüklü PNG şimdiden hazırlanır:
+  // iki kat büyük, ebru daha ince hesaplanmış (bulanık değil)
+  await new Promise(r => setTimeout(r, 900));   // ayar yaparken takılmasın: kısa bir duraksamadan sonra
+  if (no !== cizimNo) return;
+  const buyuk = document.createElement("canvas");
+  await cizim(buyuk, KAYIT_K, 2);
+  if (no !== cizimNo) return;
+  buyuk.toBlob(b => {
+    if (!b || no !== cizimNo) return;
+    hazirDosya = new File([b], "nesih-levha.png", { type: "image/png" });
+    hazirBekleyen.splice(0).forEach(f => f());
+  }, "image/png");
 }
+/* yüksek çözünürlüklü dosya hazır olunca devam et */
+const dosyaHazir = () => hazirDosya ? Promise.resolve(hazirDosya) : new Promise(ok => hazirBekleyen.push(() => ok(hazirDosya)));
 
 let tm;
 const redraw = () => { save(); clearTimeout(tm); tm = setTimeout(draw, 120); };
@@ -201,46 +220,51 @@ $("#kHepsi").addEventListener("click", () => { S.kelime = {}; secili = -1; redra
    Telefonda paylaşma menüsü yalnızca dokunma anında açılabilir; dosya bu yüzden her çizimden sonra hazırlanır.
    Telefonda "PNG olarak kaydet" tam ekran bir pencere açar: Paylaş (Fotoğraflara kaydet), Dosya olarak indir,
    ya da görsele uzun basıp kaydetme. Her düğme yeni bir dokunuş olduğundan tekrar tekrar çalışır. */
-const pngDosyasi = () => {
-  if (hazirDosya) return hazirDosya;
-  const veri = atob(cv.toDataURL("image/png").split(",")[1]);
-  const baytlar = new Uint8Array(veri.length);
-  for (let i = 0; i < veri.length; i++) baytlar[i] = veri.charCodeAt(i);
-  return (hazirDosya = new File([baytlar], "nesih-levha.png", { type: "image/png" }));
-};
+const pngDosyasi = () => hazirDosya;
 const ov = $("#ov"), ovYazi = $("#ovYazi");
 const UZUN_BAS = "Ya da görsele uzun basıp “Fotoğraflara ekle / Resmi kaydet”i seçin.";
-const paylasilir = () => { try { return !!navigator.canShare?.({ files: [pngDosyasi()] }); } catch (e) { return false; } };
-const tamBoyAc = () => {
+let ovUrl = null;
+/* Kaydetme penceresi: önce önizleme görünür, yüksek çözünürlüklü görsel hazır olunca onunla değişir */
+const tamBoyAc = async () => {
   $("#ovImg").src = cv.toDataURL("image/png");
-  ovYazi.textContent = matchMedia("(pointer:coarse)").matches ? UZUN_BAS : "Sağ tıklayıp “Resmi farklı kaydet” de diyebilirsiniz.";
-  $("#ovPaylas").hidden = !paylasilir();
   ov.classList.add("on");
+  for (const b of ["#ovPaylas", "#ovIndir"]) $(b).disabled = true;
+  ovYazi.textContent = "Yüksek çözünürlüklü görsel hazırlanıyor…";
+  const dosya = await dosyaHazir();
+  if (ovUrl) URL.revokeObjectURL(ovUrl);
+  ovUrl = URL.createObjectURL(dosya); $("#ovImg").src = ovUrl;
+  let paylas = false; try { paylas = !!navigator.canShare?.({ files: [dosya] }); } catch (e) {}
+  $("#ovPaylas").hidden = !paylas;
+  for (const b of ["#ovPaylas", "#ovIndir"]) $(b).disabled = false;
+  ovYazi.textContent = matchMedia("(pointer:coarse)").matches ? UZUN_BAS : "Sağ tıklayıp “Resmi farklı kaydet” de diyebilirsiniz.";
 };
 const kapat = () => ov.classList.remove("on");
 ov.addEventListener("click", e => { if (e.target === ov) kapat(); });   // yalnızca boş alana dokununca kapanır
 $("#ovKapat").addEventListener("click", kapat);
-const indir = () => {
-  const a = document.createElement("a"); a.href = URL.createObjectURL(pngDosyasi()); a.download = "nesih-levha.png";
+const indir = dosya => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(dosya); a.download = "nesih-levha.png";
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
-$("#ovIndir").addEventListener("click", () => { indir(); ovYazi.textContent = "İndirme başlatıldı. Açılmadıysa görsele uzun basın."; });
+$("#ovIndir").addEventListener("click", () => { if (!hazirDosya) return; indir(hazirDosya); ovYazi.textContent = "İndirme başlatıldı. Açılmadıysa görsele uzun basın."; });
 $("#ovPaylas").addEventListener("click", () => {
-  navigator.share({ files: [pngDosyasi()], title: "Nesih levha" })
+  if (!hazirDosya) return;
+  navigator.share({ files: [hazirDosya], title: "Nesih levha" })
     .then(() => { ovYazi.textContent = "Kaydedildi / paylaşıldı."; })
     .catch(e => { ovYazi.textContent = e.name === "AbortError" ? UZUN_BAS : "Paylaşım açılamadı. " + UZUN_BAS; });
 });
 
 let dls = null;
-$("#dl").addEventListener("click", () => {
+$("#dl").addEventListener("click", async () => {
+  if (matchMedia("(pointer:coarse)").matches && !dls) { tamBoyAc(); return; }   // telefon: kaydetme penceresi
+  if (!hazirDosya) st.textContent = "Yüksek çözünürlüklü görsel hazırlanıyor…";
+  const dosya = await dosyaHazir();
   if (dls) {
-    dls.save({ filename: "nesih-levha.png", data: pngDosyasi() })
+    dls.save({ filename: "nesih-levha.png", data: dosya })
       .then(() => { st.textContent = "Levha kaydedildi."; })
       .catch(() => { st.textContent = "Kaydedilmedi; “Görseli tam boy aç” ile de kaydedebilirsiniz."; });
     return;
   }
-  if (matchMedia("(pointer:coarse)").matches) { tamBoyAc(); return; }   // telefon: kaydetme penceresi
-  indir(); st.textContent = "Levha indirildi.";
+  indir(dosya); st.textContent = "Levha indirildi.";
 });
 $("#open").addEventListener("click", tamBoyAc);
 
@@ -296,7 +320,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v11";
+const SURUM = "v12";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
