@@ -1,5 +1,5 @@
-﻿/* Levhayı birleştirir ve arayüz kontrollerini bağlar */
-import { $, KATEGORILER, PRESETS, PALS, TEZHIPLER, KAGITLAR, MUREKKEPLER, SIZES, S, save, esc } from "./state.js";
+/* Levhayı birleştirir ve arayüz kontrollerini bağlar */
+import { $, KATEGORILER, PRESETS, PALS, TEZHIPLER, KAGITLAR, MUREKKEPLER, BOYALAR, SIZES, S, save, esc } from "./state.js";
 import { makeEbru } from "./ebru.js";
 import { drawFrame } from "./tezhip.js";
 import { zeminIslemesi, sayfaDuzeni } from "./isleme.js";
@@ -44,8 +44,60 @@ const durumlar = () => {
   basili("#duzen .chip", b => b.dataset.d === S.duzen);
   basili("#sayfa .chip", b => b.dataset.s === S.sayfa);
   $("#yaslaBtn").setAttribute("aria-pressed", String(S.yasla));
+  $("#cetvelBtn").setAttribute("aria-pressed", String(!!S.cetvel));
+  basili("#maden .chip", b => b.dataset.m === S.ozelTz.maden);
 };
 durumlar();
+
+/* --- özel renkler: renk kutuları, × ile silme, "+ Renk ekle" her basışta başka bir boya --- */
+let boyaSirasi = 0;
+function yeniRenk(dizi) {
+  const var_ = new Set(dizi.map(c => c.toLowerCase()));
+  for (let i = 0; i < BOYALAR.length; i++) {
+    const c = BOYALAR[(boyaSirasi + i) % BOYALAR.length];
+    if (!var_.has(c)) { boyaSirasi += i + 1; return c; }
+  }
+  // hepsi kullanıldıysa rastgele, doygunluğu orta bir ton
+  const h = Math.floor(Math.random() * 360), s = 45 + Math.random() * 30, l = 30 + Math.random() * 35;
+  const f = n => { const k = (n + h / 30) % 12, a = s / 100 * Math.min(l / 100, 1 - l / 100); return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); };
+  return "#" + f(0) + f(8) + f(4);
+}
+function renkEditoru(kap, al, ver, enAz, zeminAdi, degisti) {
+  const ciz = () => {
+    const d = al();
+    $(kap).innerHTML = d.map((c, i) =>
+      `<span class="renk${i ? "" : " zemin"}"><input type="color" value="${c}" data-i="${i}" aria-label="${i ? "Renk " + i : zeminAdi}">${i && d.length > enAz ? `<button data-sil="${i}" aria-label="Rengi sil">×</button>` : ""}</span>`).join("")
+      + `<button class="ekle">+ Renk ekle</button>`;
+  };
+  $(kap).addEventListener("input", e => { if (e.target.dataset.i == null) return; const d = al(); d[+e.target.dataset.i] = e.target.value; ver(d); degisti(); });
+  $(kap).addEventListener("click", e => {
+    const d = al();
+    if (e.target.dataset.sil) { d.splice(+e.target.dataset.sil, 1); ver(d); ciz(); degisti(); }
+    else if (e.target.classList.contains("ekle")) { if (d.length >= 12) return; d.push(yeniRenk(d)); ver(d); ciz(); degisti(); }
+  });
+  ciz();
+  return ciz;
+}
+renkEditoru("#ozelPal", () => S.ozelPal, d => { S.ozelPal.splice(0, S.ozelPal.length, ...d); }, 2, "Zemin",
+  () => { S.pal = "Özel"; palChips(); redraw(); });
+renkEditoru("#ozelTz", () => [S.ozelTz.zemin, ...S.ozelTz.renkler], d => { S.ozelTz.zemin = d[0]; S.ozelTz.renkler = d.slice(1); }, 1, "Bordür zemini",
+  () => { S.tz = "Özel"; $("#tz").value = "Özel"; redraw(); });
+$("#maden").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  S.ozelTz.maden = b.dataset.m; S.tz = "Özel"; $("#tz").value = "Özel"; durumlar(); redraw();
+});
+
+/* --- yüzen küçük önizleme: ayarlar arasında aşağı inince levha köşede görünür --- */
+const mini = $("#mini"), miniCv = $("#miniCv");
+const miniGuncelle = () => {
+  const w = 300, h = Math.round(300 * cv.height / cv.width);
+  if (miniCv.width !== w || miniCv.height !== h) { miniCv.width = w; miniCv.height = h; }
+  const c = miniCv.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(cv, 0, 0, w, h);
+};
+if ("IntersectionObserver" in window)
+  new IntersectionObserver(([g]) => { mini.hidden = g.intersectionRatio > .25; if (mini.hidden) mini.classList.remove("buyuk"); }, { threshold: [0, .25, .5] }).observe(cv);
+miniCv.addEventListener("click", () => mini.classList.toggle("buyuk"));
+$("#miniUst").addEventListener("click", () => { mini.classList.remove("buyuk"); cv.scrollIntoView({ behavior: "smooth", block: "start" }); });
 
 /* --- çizim --- */
 let kelimeListesi = [], hazirDosya = null, cizimNo = 0;
@@ -65,6 +117,7 @@ async function draw() {
   A.kosebentler();
   kelimeListesi = await drawText(ctx, S, A, kutular);
   kelimeChips();
+  miniGuncelle();
 
   st.textContent = `${W}×${H} piksel · ${S.font} · ${S.pal} ebru`;
   // Kaydet'e basıldığında beklemeden paylaşılabilsin diye PNG dosyası şimdiden hazırlanır.
@@ -82,6 +135,7 @@ const chipGrubu = (id, attr, alan) => $(id).addEventListener("click", e => {
 });
 chipGrubu("#oris", "o", "ori"); chipGrubu("#duzen", "d", "duzen"); chipGrubu("#sayfa", "s", "sayfa");
 $("#yaslaBtn").addEventListener("click", () => { S.yasla = !S.yasla; durumlar(); redraw(); });
+$("#cetvelBtn").addEventListener("click", () => { S.cetvel = !S.cetvel; durumlar(); redraw(); });
 $("#size").addEventListener("input", e => { S.size = +e.target.value; $("#sizeV").textContent = "%" + S.size; redraw(); });
 $("#hrk").addEventListener("change", e => { S.hrk = e.target.checked; redraw(); });
 $("#kats").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.kat = b.dataset.k; presetChips(); save(); });
@@ -221,7 +275,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v7";
+const SURUM = "v8";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
