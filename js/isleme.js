@@ -105,11 +105,13 @@ export function sayfaDuzeni(ctx, A, S) {
   const { x0, y0, x1, y1, ii, kr, hasK, m, gold, zemin, kagit, maden } = A;
   const padX = m * .045 + (hasK ? kr * .12 : 0), padY = (hasK ? kr * .8 : 0) + m * .05;
   const imza = S.sig ? m * .05 : 0;
-  const X0 = x0 + ii + padX, X1 = x1 - ii - padX, Y0 = y0 + ii + padY, Y1 = y1 - ii - padY - imza;
+  // telefon duvar kâğıdı: üstte kilit ekranı saati, altta düğmeler için boş alan
+  const tel = S.ori === "telefon", ust = tel ? (y1 - y0) * .2 : 0, alt = tel ? (y1 - y0) * .1 : 0;
+  const X0 = x0 + ii + padX, X1 = x1 - ii - padX, Y0 = y0 + ii + Math.max(padY, ust), Y1 = y1 - ii - Math.max(padY, alt) - imza;
 
   if (S.sayfa === "semse") {
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - imza / 2;
-    const rx = (x1 - x0) / 2 - ii - m * .06, ry = Math.min((y1 - y0) / 2 - ii - (hasK ? kr * .55 : m * .06) - imza / 2, rx * 1.25);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - imza / 2 + (ust - alt) / 2;
+    const rx = (x1 - x0) / 2 - ii - m * .06, ry = Math.min((y1 - y0) / 2 - ii - (hasK ? kr * .55 : m * .06) - imza / 2 - (ust + alt) / 2, rx * (tel ? 1.7 : 1.25));
     // şemse: açık kâğıt dolgu, dilimli altın kenar, üstte ve altta tepelik
     const ic = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx, ry));
     ic.addColorStop(0, "#fffaf0"); ic.addColorStop(1, kagit[0]);
