@@ -35,7 +35,7 @@ const palChips = () => {
 };
 palChips();
 
-const ALANLAR = [["#font", "font"], ["#ink", "ink"], ["#pat", "pat"], ["#frm", "frm"], ["#tz", "tz"], ["#kagit", "kagit"], ["#isleme", "isleme"]];
+const ALANLAR = [["#font", "font"], ["#ink", "ink"], ["#pat", "pat"], ["#tz", "tz"], ["#kagit", "kagit"], ["#isleme", "isleme"]];
 for (const [id, k] of ALANLAR) $(id).value = S[k];
 $("#txt").value = S.txt; $("#hrk").checked = S.hrk; $("#sig").value = S.sig;
 $("#size").value = S.size; $("#sizeV").textContent = "%" + S.size;
@@ -46,6 +46,7 @@ const durumlar = () => {
   $("#yaslaBtn").setAttribute("aria-pressed", String(S.yasla));
   $("#cetvelBtn").setAttribute("aria-pressed", String(!!S.cetvel));
   basili("#maden .chip", b => b.dataset.m === S.ozelTz.maden);
+  basili("#parca .chip", b => S[b.dataset.k] !== false && !!S[b.dataset.k]);
 };
 durumlar();
 
@@ -87,6 +88,37 @@ $("#maden").addEventListener("click", e => {
   S.ozelTz.maden = b.dataset.m; S.tz = "Özel"; $("#tz").value = "Özel"; durumlar(); redraw();
 });
 
+/* --- kendi yazı tipi: dosyadan yüklenir, bu cihazda (IndexedDB) saklanır --- */
+const fontDb = () => new Promise((ok, no) => {
+  const r = indexedDB.open("nesihLevha", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("fontlar");
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+async function fontEkle(ad, veri) {
+  const f = new FontFace(ad, veri); await f.load(); document.fonts.add(f);
+  if (![...$("#font").options].some(o => o.value === ad)) $("#font").insertAdjacentHTML("beforeend", `<option value="${esc(ad)}">${esc(ad)}</option>`);
+}
+(async () => {
+  try {
+    const db = await fontDb(), st_ = db.transaction("fontlar").objectStore("fontlar");
+    const kayitlar = await new Promise(ok => { const out = []; st_.openCursor().onsuccess = e => { const c = e.target.result; if (c) { out.push([c.key, c.value]); c.continue(); } else ok(out); }; });
+    for (const [ad, veri] of kayitlar) await fontEkle(ad, veri);
+    if (kayitlar.some(([ad]) => ad === S.font)) { $("#font").value = S.font; redraw(); }
+  } catch (e) {}
+  if (!$("#font").value) { S.font = "Amiri"; $("#font").value = "Amiri"; }
+})();
+$("#fontYukle").addEventListener("change", async e => {
+  const dosya = e.target.files[0]; if (!dosya) return;
+  const ad = "Yüklenen: " + dosya.name.replace(/\.[^.]+$/, "");
+  try {
+    const veri = await dosya.arrayBuffer();
+    await fontEkle(ad, veri);
+    try { const db = await fontDb(); db.transaction("fontlar", "readwrite").objectStore("fontlar").put(veri, ad); } catch (e) {}
+    S.font = ad; $("#font").value = ad; $("#fontSt").textContent = `“${dosya.name}” yüklendi ve seçildi.`; redraw();
+  } catch (err) { $("#fontSt").textContent = "Bu dosya yazı tipi olarak açılamadı (.ttf, .otf ya da .woff olmalı)."; }
+  e.target.value = "";
+});
+
 /* --- yüzen küçük önizleme: ayarlar arasında aşağı inince levha köşede görünür --- */
 const mini = $("#mini"), miniCv = $("#miniCv");
 const miniGuncelle = () => {
@@ -110,7 +142,7 @@ async function draw() {
   await new Promise(r => setTimeout(r, 20)); // durum yazısı görünsün; rAF arka plan sekmesinde hiç çalışmayabilir
 
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(makeEbru(W, H, S), 0, 0, W, H);
+  if (S.ebru !== false) ctx.drawImage(makeEbru(W, H, S), 0, 0, W, H);
   const A = drawFrame(ctx, W, H, S);
   zeminIslemesi(ctx, A, S);
   const kutular = sayfaDuzeni(ctx, A, S);
@@ -135,6 +167,7 @@ const chipGrubu = (id, attr, alan) => $(id).addEventListener("click", e => {
 });
 chipGrubu("#oris", "o", "ori"); chipGrubu("#duzen", "d", "duzen"); chipGrubu("#sayfa", "s", "sayfa");
 $("#yaslaBtn").addEventListener("click", () => { S.yasla = !S.yasla; durumlar(); redraw(); });
+$("#parca").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S[b.dataset.k] = !S[b.dataset.k]; durumlar(); redraw(); });
 $("#cetvelBtn").addEventListener("click", () => { S.cetvel = !S.cetvel; durumlar(); redraw(); });
 $("#size").addEventListener("input", e => { S.size = +e.target.value; $("#sizeV").textContent = "%" + S.size; redraw(); });
 $("#hrk").addEventListener("change", e => { S.hrk = e.target.checked; redraw(); });
@@ -275,7 +308,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v8";
+const SURUM = "v9";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
