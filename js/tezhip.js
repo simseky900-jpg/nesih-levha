@@ -72,11 +72,34 @@ function kosebent(ctx, x, y, rot, r, gold, zemin) {
 }
 
 /* Tepelik (dışa taşan sivri kemer); yerel koordinatta taban y=0, dışarısı -y */
+/* Tığ ve tepelik deseni: klasik (sivri kemer, yapraklı tığ), gonca (soğan kubbe, lâle uçlu),
+   inci (basamaklı kemer, inci dizisi), yelpaze (üç dilimli rûmî taç, üçlü ışın) */
+let TIG_TUR = "klasik";
 function tepelik(ctx, w, h, m, gold, zemin, renkler) {
   const yol = (k) => {
-    ctx.beginPath(); ctx.moveTo(-w / 2 * k, 0);
-    ctx.bezierCurveTo(-w / 2 * k, -h * .5 * k, -w * .12 * k, -h * .55 * k, 0, -h * k);
-    ctx.bezierCurveTo(w * .12 * k, -h * .55 * k, w / 2 * k, -h * .5 * k, w / 2 * k, 0);
+    const W2 = w / 2 * k, Hh = h * k;
+    ctx.beginPath(); ctx.moveTo(-W2, 0);
+    if (TIG_TUR === "gonca") {
+      // soğan kubbe: önce dışa şişer, sonra sivrilir
+      ctx.bezierCurveTo(-W2 * 1.25, -Hh * .45, -W2 * .2, -Hh * .6, 0, -Hh);
+      ctx.bezierCurveTo(W2 * .2, -Hh * .6, W2 * 1.25, -Hh * .45, W2, 0);
+    } else if (TIG_TUR === "inci") {
+      // basamaklı kemer
+      const n = 3;
+      for (let i = 0; i < n; i++) { const x = -W2 + W2 * i / n, y = -Hh * (i + 1) / (n + 1); ctx.lineTo(x, y); ctx.lineTo(x + W2 / n, y); }
+      ctx.lineTo(0, -Hh);
+      for (let i = n - 1; i >= 0; i--) { const x = W2 - W2 * i / n, y = -Hh * (i + 1) / (n + 1); ctx.lineTo(x - W2 / n, y); ctx.lineTo(x, y); }
+      ctx.lineTo(W2, 0);
+    } else if (TIG_TUR === "yelpaze") {
+      // üç dilimli taç
+      ctx.bezierCurveTo(-W2 * 1.1, -Hh * .5, -W2 * .55, -Hh * .75, -W2 * .3, -Hh * .5);
+      ctx.bezierCurveTo(-W2 * .35, -Hh * .9, -W2 * .05, -Hh * .9, 0, -Hh);
+      ctx.bezierCurveTo(W2 * .05, -Hh * .9, W2 * .35, -Hh * .9, W2 * .3, -Hh * .5);
+      ctx.bezierCurveTo(W2 * .55, -Hh * .75, W2 * 1.1, -Hh * .5, W2, 0);
+    } else {
+      ctx.bezierCurveTo(-W2, -Hh * .5, -w * .12 * k, -Hh * .55, 0, -Hh);
+      ctx.bezierCurveTo(w * .12 * k, -Hh * .55, W2, -Hh * .5, W2, 0);
+    }
   };
   yol(1); ctx.fillStyle = zemin; ctx.fill(); ctx.strokeStyle = gold; ctx.lineWidth = m * .004; ctx.stroke();
   yol(.82); ctx.lineWidth = m * .0018; ctx.stroke();
@@ -94,6 +117,34 @@ function tepelik(ctx, w, h, m, gold, zemin, renkler) {
 /* Tığ: dışa uzanan ince altın ışın; üzerinde iki yaprak, ucunda renkli nokta. Yön: -y */
 function tig(ctx, x, y, L, gold, renkler, i = 0) {
   ctx.save(); ctx.translate(x, y);
+  const uc = renkler.length ? renkler[Math.abs(i) % renkler.length] : gold;
+  if (TIG_TUR === "inci") {
+    // küçülerek uzanan altın inciler, ucunda renkli inci
+    const n = 5;
+    for (let j = 0; j < n; j++) { ctx.beginPath(); ctx.arc(0, -L * (j + .5) / n, L * .055 * (1 - j / (n + 1)), 0, 7); ctx.fillStyle = gold; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0, -L * 1.05, L * .04, 0, 7); ctx.fillStyle = uc; ctx.fill();
+    ctx.restore(); return;
+  }
+  if (TIG_TUR === "yelpaze") {
+    // üçlü ışın
+    ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, L * .03);
+    for (const a of [-.22, 0, .22]) {
+      const l = a ? L * .75 : L;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a) * l, -Math.cos(a) * l); ctx.stroke();
+      ctx.beginPath(); ctx.arc(Math.sin(a) * l, -Math.cos(a) * l, L * .035, 0, 7); ctx.fillStyle = a ? gold : uc; ctx.fill();
+    }
+    ctx.restore(); return;
+  }
+  if (TIG_TUR === "gonca") {
+    // ince sap, iki yanda renkli goncalar, ucunda lâle
+    ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, L * .03);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(L * .08, -L * .5, 0, -L * .9); ctx.stroke();
+    for (const [t, s] of [[.4, 1], [.62, -1]]) { ctx.beginPath(); ctx.ellipse(s * L * .08, -L * t, L * .04, L * .07, s * .7, 0, 7); ctx.fillStyle = uc; ctx.fill(); }
+    ctx.fillStyle = gold; ctx.beginPath();
+    ctx.moveTo(0, -L * .88); ctx.bezierCurveTo(-L * .1, -L * .95, -L * .07, -L * 1.1, -L * .04, -L * 1.12);
+    ctx.lineTo(0, -L * 1.02); ctx.lineTo(L * .04, -L * 1.12); ctx.bezierCurveTo(L * .07, -L * 1.1, L * .1, -L * .95, 0, -L * .88); ctx.fill();
+    ctx.restore(); return;
+  }
   ctx.strokeStyle = gold; ctx.lineWidth = Math.max(1, L * .035);
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -L); ctx.stroke();
   ctx.fillStyle = gold;
@@ -158,6 +209,7 @@ export function drawFrame(ctx, W, H, S) {
   const M = Math.round(m * (tigli ? .15 : ebru ? .085 : hasB || altin ? .05 : 0));
   let x0 = M, y0 = M, x1 = W - M, y1 = H - M;
 
+  TIG_TUR = S.tigTur || "klasik";
   if (tigli) tigliCerceve(ctx, W, H, x0 - gap * .7, y0 - gap * .7, x1 + gap * .7, y1 + gap * .7, B, m, gold, zemin, renkler, ebru);
   else if (!ebru) matCiz(ctx, W, H, S.kagit === "Somaki (koyu)");
   if (M) {
