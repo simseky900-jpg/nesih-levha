@@ -22,7 +22,7 @@ export const PALS = {
 
 export const SIZES = { dik: [1200, 1600], yatay: [1600, 1200], kare: [1400, 1400] };
 
-export const S = { txt: PRESETS[0][1], font: "Amiri", ink: "#141210", hrk: true, sig: "", pal: "Lale", pat: "battal", frm: "tam", ori: "dik", seed: 7, size: 100 };
+export const S = { txt: PRESETS[0][1], font: "Amiri", ink: "#141210", hrk: true, sig: "", pal: "Lale", pat: "battal", frm: "tam", ori: "dik", seed: 7, size: 100, yasla: true };
 try { Object.assign(S, JSON.parse(localStorage.getItem("nesihLevha") || "{}")); } catch (e) {}
 
 export const save = () => { try { localStorage.setItem("nesihLevha", JSON.stringify(S)); } catch (e) {} };
