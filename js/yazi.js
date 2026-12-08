@@ -1,6 +1,6 @@
 /* Yazı: metni kutulara dizer (otomatik / tek / iki / üç satır), iki yana yaslar (keşide),
    kelime kelime ince ayarı uygular ve ketebeyi ekler. */
-import { goldG } from "./tezhip.js";
+import { goldG, rosette } from "./tezhip.js";
 import { MUREKKEPLER } from "./state.js";
 
 /* harekeler ve Kur'an işaretleri */
@@ -161,16 +161,101 @@ function satirCiz(ctx, S, A, satir, cx, y, hedef, sz, sayac, liste) {
   return sayac + olc.length;
 }
 
+/* Satır cetveli: çift altın çizgi */
+function cetvel(ctx, A, xa, xb, y) {
+  ctx.save(); ctx.shadowColor = "transparent"; ctx.strokeStyle = A.gold;
+  ctx.lineWidth = A.m * .0028; ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.stroke();
+  ctx.lineWidth = A.m * .001; ctx.beginPath(); ctx.moveTo(xa, y + A.m * .005); ctx.lineTo(xb, y + A.m * .005); ctx.stroke();
+  ctx.restore();
+}
+
 /* Bir kutuya paragrafları dizer. */
 function cizBlok(ctx, S, A, paragraflar, kutu, LH, sayac, liste) {
   const bw = kutu.x1 - kutu.x0, bh = kutu.y1 - kutu.y0, olcek = S.size / 100;
   const duzen = kutu.rol === "ust" ? "tek" : S.duzen;
-  const f = duzen === "oto" ? otomatik(ctx, S.font, paragraflar, bw, bh, LH, olcek)
+  const f = duzen === "oto" || duzen === "siir" ? otomatik(ctx, S.font, paragraflar, bw, bh, LH, olcek)
     : bolunmus(ctx, S.font, paragraflar, bw, bh, LH, { tek: 1, iki: 2, uc: 3 }[duzen] || 1, olcek);
   ctx.font = `${f.sz}px "${S.font}"`;
-  const cx = (kutu.x0 + kutu.x1) / 2, tot = f.lines.length * f.sz * LH, top = kutu.y0 + (bh - tot) / 2 + f.sz * LH / 2;
+  const cx = (kutu.x0 + kutu.x1) / 2, sh = f.sz * LH, tot = f.lines.length * sh, top = kutu.y0 + (bh - tot) / 2 + sh / 2;
   const hedef = Math.max(bw * olcek, ...f.lines.map(l => ctx.measureText(l).width));
-  f.lines.forEach((l, i) => { sayac = satirCiz(ctx, S, A, l, cx, top + i * f.sz * LH, hedef, f.sz, sayac, liste); });
+  f.lines.forEach((l, i) => { sayac = satirCiz(ctx, S, A, l, cx, top + i * sh, hedef, f.sz, sayac, liste); });
+  if (S.cetvel) {
+    const xa = cx - hedef / 2 - f.sz * .3, xb = cx + hedef / 2 + f.sz * .3;
+    for (let i = 0; i <= f.lines.length; i++) cetvel(ctx, A, xa, xb, top + (i - .5) * sh);
+  }
+  return sayac;
+}
+
+/* ---- Şiir düzeni: beyitler yan yana iki mısra, kıtalar arasında boşluk, uzun şiirde sütunlar ---- */
+const KITA_ARASI = .7;   // satır yüksekliği cinsinden
+function siirCiz(ctx, S, A, kutu, kitalar, LH, liste) {
+  const bw = kutu.x1 - kutu.x0, bh = kutu.y1 - kutu.y0, olcek = S.size / 100;
+  ctx.font = `100px "${S.font}"`;
+  // öğeler: satır (çift: beyit yan yana; tek: her mısra ayrı satır) ya da kıta arası boşluk
+  const ogeYap = cift => {
+    const o = [];
+    kitalar.forEach((k, ki) => {
+      if (ki) o.push({ bosluk: true });
+      if (cift) for (let i = 0; i < k.length; i += 2) o.push({ a: k[i], b: k[i + 1] });
+      else for (const m of k) o.push({ a: m, tek: true });
+    });
+    return o;
+  };
+  const boy = o => o.bosluk ? KITA_ARASI : 1;
+  const enGenis = Math.max(...kitalar.flat().map(x => ctx.measureText(x).width));
+  let ogeler, toplam;
+
+  // ogeleri k sütuna böl: her kesimi hedef yüksekliğe en yakın sınırdan yap (kıta arası tercih edilir)
+  const bol = k => {
+    const sutunlar = []; let bas = 0;
+    for (let j = 1; j < k; j++) {
+      const hedefY = toplam * j / k; let enIyi = bas + 1, fark = Infinity, y = 0;
+      for (let i = 0; i < ogeler.length; i++) {
+        y += boy(ogeler[i]);
+        if (i + 1 <= bas || i + 1 >= ogeler.length) continue;
+        const f = Math.abs(y - hedefY) - (ogeler[i + 1] && ogeler[i + 1].bosluk ? 1.6 : 0);
+        if (f < fark) { fark = f; enIyi = i + 1; }
+      }
+      sutunlar.push(ogeler.slice(bas, enIyi)); bas = enIyi;
+    }
+    sutunlar.push(ogeler.slice(bas));
+    // sütun başı ve sonundaki boşlukları at
+    return sutunlar.map(s => { while (s.length && s[0].bosluk) s.shift(); while (s.length && s[s.length - 1].bosluk) s.pop(); return s; }).filter(s => s.length);
+  };
+  // adaylar: beyit yan yana ya da mısralar alt alta, 1–3 sütun; en büyük yazıyı veren seçilir
+  let en = null;
+  for (const cift of [true, false]) {
+    ogeler = ogeYap(cift); toplam = ogeler.reduce((t, o) => t + boy(o), 0);
+    for (let k = 1; k <= 3; k++) {
+      const sut = bol(k), ara = bw * .06, cw = (bw - ara * (sut.length - 1)) / sut.length, mw = cift ? cw * .46 : cw;
+      const yuk = Math.max(...sut.map(s => s.reduce((t, o) => t + boy(o), 0)));
+      const sz = Math.min(100 * mw / enGenis, bh / (yuk * LH));
+      if (!en || sz > en.sz * 1.04) en = { sz, sut, ara, cw, mw, yuk };
+    }
+  }
+  const sz = en.sz * olcek, sh = sz * LH, top = kutu.y0 + (bh - en.yuk * sh) / 2;
+  let sayac = 0;
+  en.sut.forEach((s, c) => {
+    // sağdan sola: ilk sütun sağda; her beyitte ilk mısra sağda, ikincisi solda
+    const sag = kutu.x1 - c * (en.cw + en.ara), sol = sag - en.cw, mw = en.mw * olcek;
+    if (S.cetvel && c) { ctx.save(); ctx.strokeStyle = A.gold; ctx.lineWidth = A.m * .002; ctx.beginPath(); ctx.moveTo(sag + en.ara / 2, top); ctx.lineTo(sag + en.ara / 2, top + en.yuk * sh); ctx.stroke(); ctx.restore(); }
+    const ortaSag = sag - en.cw * .23, ortaSol = sol + en.cw * .23;
+    let y = top;
+    for (const o of s) {
+      if (o.bosluk) {
+        if (S.cetvel) rosette(ctx, (sag + sol) / 2, y + KITA_ARASI * sh / 2, sz * .16, A.gold, A.zemin);
+        y += KITA_ARASI * sh; continue;
+      }
+      const yc = y + sh / 2;
+      if (o.b) {
+        sayac = satirCiz(ctx, S, A, o.a, ortaSag, yc, mw, sz, sayac, liste);
+        sayac = satirCiz(ctx, S, A, o.b, ortaSol, yc, mw, sz, sayac, liste);
+        if (S.cetvel) rosette(ctx, (sag + sol) / 2, yc, sz * .12, A.gold, A.zemin);
+      } else sayac = satirCiz(ctx, S, A, o.a, (sag + sol) / 2, yc, mw, sz, sayac, liste);
+      if (S.cetvel) cetvel(ctx, A, sol, sag, y + sh);
+      y += sh;
+    }
+  });
   return sayac;
 }
 
@@ -183,7 +268,13 @@ export async function drawText(ctx, S, A, kutular) {
   const liste = [];
   ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
 
-  if (kutular.length === 2) {
+  // şiir: "Şiir" seçildiyse ya da otomatikte 8 ve daha fazla satır varsa beyit düzeni
+  const satirlar = t.split("\n").map(s => s.trim()).filter(Boolean);
+  const siir = kutular.length === 1 && (S.duzen === "siir" ? satirlar.length >= 2 : S.duzen === "oto" && satirlar.length >= 8);
+  if (siir) {
+    const kitalar = t.split(/\n\s*\n/).map(k => k.split("\n").map(s => s.trim().split(/\s+/).join(" ")).filter(Boolean)).filter(k => k.length);
+    siirCiz(ctx, S, A, kutular[0], kitalar, LH, liste);
+  } else if (kutular.length === 2) {
     // kıt'a: ilk satır üste, kalanı alta
     let ust, alt;
     if (paragraflar.length >= 2) { ust = [paragraflar[0]]; alt = paragraflar.slice(1); }
