@@ -1,7 +1,7 @@
 /* Uygulamayı internetsiz de çalıştırır.
    İnternet varken her dosyayı önce sunucudan alır (en yeni sürüm gelir) ve önbelleği tazeler;
    internet yoksa önbellekteki kopyayı verir. Bir dosya değiştiğinde SURUM'ü ve main.js'teki SURUM'ü artırın. */
-const SURUM = "nesih-levha-v9";
+const SURUM = "nesih-levha-v10";
 const DOSYALAR = [
   "./", "index.html", "manifest.webmanifest",
   "css/style.css", "css/fonts.css",
