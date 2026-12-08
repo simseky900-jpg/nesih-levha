@@ -104,10 +104,15 @@ function tig(ctx, x, y, L, gold, renkler, i = 0) {
 }
 
 /* Klasik murakka çerçevesi: düz zemin (paspartu), tığlar, tepelikler, dilimli kenar ve renkli bordür */
-function tigliCerceve(ctx, W, H, x0, y0, x1, y1, B, m, gold, zemin, renkler) {
+/* Ebru istenmezse levhanın dışı düz paspartu (koyu kâğıtta koyu) */
+function matCiz(ctx, W, H, koyu) {
   const mat = ctx.createLinearGradient(0, 0, W, H);
-  mat.addColorStop(0, "#f1e4c0"); mat.addColorStop(1, "#e3cf9c");
+  mat.addColorStop(0, koyu ? "#2a2830" : "#f1e4c0"); mat.addColorStop(1, koyu ? "#18171c" : "#e3cf9c");
   ctx.fillStyle = mat; ctx.fillRect(0, 0, W, H);
+}
+
+function tigliCerceve(ctx, W, H, x0, y0, x1, y1, B, m, gold, zemin, renkler, ebru) {
+  if (!ebru) matCiz(ctx, W, H, false);
   const yanlar = [[(x0 + x1) / 2, y0, 0, x1 - x0], [x1, (y0 + y1) / 2, Math.PI / 2, y1 - y0],
                   [(x0 + x1) / 2, y1, Math.PI, x1 - x0], [x0, (y0 + y1) / 2, -Math.PI / 2, y1 - y0]];
   const tw = L => Math.min(L * .26, m * .34), th = m * .085, r = B * .24;
@@ -147,16 +152,22 @@ function tigliCerceve(ctx, W, H, x0, y0, x1, y1, B, m, gold, zemin, renkler) {
 export function drawFrame(ctx, W, H, S) {
   const tz = TEZHIPLER[S.tz] || TEZHIPLER["Lâcivert-altın"], kagit = KAGITLAR[S.kagit] || KAGITLAR["Aharlı krem"];
   const m = Math.min(W, H), gold = goldG(ctx, 0, 0, W, H, tz.maden), zemin = tz.zemin, renkler = tz.renkler || [];
-  const tigli = S.frm === "tig";
-  const M = Math.round(m * (tigli ? .15 : .085)), gap = m * .012;
-  const hasB = S.frm === "bordur" || S.frm === "tam" || tigli, hasK = S.frm === "kose" || S.frm === "tam", B = m * (tigli ? .065 : .05);
+  // parçalar: ebru, altın cetvel, bordür, köşebent, tığ — her biri ayrı açılıp kapanır
+  const tigli = !!S.tig, ebru = S.ebru !== false, altin = S.altin !== false;
+  const hasB = !!S.bordur, hasK = !!S.kose, B = m * (tigli ? .065 : .05), gap = m * .012;
+  const M = Math.round(m * (tigli ? .15 : ebru ? .085 : hasB || altin ? .05 : 0));
   let x0 = M, y0 = M, x1 = W - M, y1 = H - M;
 
-  if (tigli) tigliCerceve(ctx, W, H, x0 - gap * .7, y0 - gap * .7, x1 + gap * .7, y1 + gap * .7, B, m, gold, zemin, renkler);
-  // gölge ve dış cetvel
-  ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(x0 + m * .006, y0 + m * .008, x1 - x0, y1 - y0);
-  ctx.fillStyle = gold; ctx.fillRect(x0 - gap * .7, y0 - gap * .7, x1 - x0 + gap * 1.4, y1 - y0 + gap * 1.4);
-  ctx.strokeStyle = "#1a1308"; ctx.lineWidth = Math.max(1, m * .0015); ctx.strokeRect(x0 - gap * .7, y0 - gap * .7, x1 - x0 + gap * 1.4, y1 - y0 + gap * 1.4);
+  if (tigli) tigliCerceve(ctx, W, H, x0 - gap * .7, y0 - gap * .7, x1 + gap * .7, y1 + gap * .7, B, m, gold, zemin, renkler, ebru);
+  else if (!ebru) matCiz(ctx, W, H, S.kagit === "Somaki (koyu)");
+  if (M) {
+    // gölge ve dış cetvel
+    ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(x0 + m * .006, y0 + m * .008, x1 - x0, y1 - y0);
+    if (altin || hasB) {
+      ctx.fillStyle = gold; ctx.fillRect(x0 - gap * .7, y0 - gap * .7, x1 - x0 + gap * 1.4, y1 - y0 + gap * 1.4);
+      ctx.strokeStyle = "#1a1308"; ctx.lineWidth = Math.max(1, m * .0015); ctx.strokeRect(x0 - gap * .7, y0 - gap * .7, x1 - x0 + gap * 1.4, y1 - y0 + gap * 1.4);
+    }
+  }
 
   if (hasB) {
     border(ctx, x0, y0, x1, y1, B, gold, zemin, renkler);
@@ -175,9 +186,11 @@ export function drawFrame(ctx, W, H, S) {
 
   // iç cetvel
   const ii = m * .018;
+  if (altin) {
   ctx.strokeStyle = gold; ctx.lineWidth = m * .004; ctx.strokeRect(x0 + ii, y0 + ii, x1 - x0 - 2 * ii, y1 - y0 - 2 * ii);
   ctx.strokeStyle = "#1a1308"; ctx.lineWidth = Math.max(1, m * .001);
   ctx.strokeRect(x0 + ii - m * .003, y0 + ii - m * .003, x1 - x0 - 2 * ii + m * .006, y1 - y0 - 2 * ii + m * .006);
+  }
 
   const kr = m * .13;
   return {
