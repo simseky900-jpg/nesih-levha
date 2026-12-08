@@ -2,7 +2,7 @@
 import { $, KATEGORILER, PRESETS, PALS, TEZHIPLER, KAGITLAR, MUREKKEPLER, BOYALAR, SIZES, S, save, esc } from "./state.js";
 import { makeEbru } from "./ebru.js";
 import { drawFrame } from "./tezhip.js";
-import { zeminIslemesi, sayfaDuzeni } from "./isleme.js";
+import { zeminIslemesi, sayfaDuzeni, varakSusu } from "./isleme.js";
 import { drawText } from "./yazi.js";
 import { osmanlicaya } from "./ceviri.js";
 
@@ -12,8 +12,6 @@ const basili = (s, f) => hepsi(s).forEach(b => b.setAttribute("aria-pressed", St
 const secenekler = (sel, adlar, ilk) => { $(sel).innerHTML = (ilk || "") + adlar.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join(""); };
 
 /* --- kontroller --- */
-secenekler("#ink", Object.keys(MUREKKEPLER));
-secenekler("#tz", Object.keys(TEZHIPLER));
 secenekler("#kagit", Object.keys(KAGITLAR));
 secenekler("#kRenk", Object.keys(MUREKKEPLER), `<option value="">Metinle aynı</option>`);
 
@@ -35,7 +33,21 @@ const palChips = () => {
 };
 palChips();
 
-const ALANLAR = [["#font", "font"], ["#ink", "ink"], ["#pat", "pat"], ["#tz", "tz"], ["#kagit", "kagit"], ["#isleme", "isleme"]];
+/* mürekkep ve tezhip renkleri: renk örnekli düğmeler */
+const MADEN_RENK = { altin: "linear-gradient(135deg,#8a6a1f,#f3dc8a 50%,#94701f)", sim: "linear-gradient(135deg,#7d8389,#f6f7f8 50%,#868c93)" };
+const inkChips = () => {
+  $("#inkler").innerHTML = Object.entries(MUREKKEPLER).map(([ad, v]) =>
+    `<button class="chip" data-v="${esc(ad)}" aria-pressed="${ad === S.ink}"><span class="sw"><i style="background:${MADEN_RENK[v] || v};width:16px"></i></span>${esc(ad)}</button>`).join("");
+};
+const tzChips = () => {
+  $("#tezhipler").innerHTML = Object.entries(TEZHIPLER).map(([ad, t]) =>
+    `<button class="chip" data-v="${esc(ad)}" aria-pressed="${ad === S.tz}"><span class="sw"><i style="background:${t.zemin}"></i><i style="background:${MADEN_RENK[t.maden]}"></i>${(t.renkler || []).slice(0, 2).map(c => `<i style="background:${c}"></i>`).join("")}</span>${esc(ad)}</button>`).join("");
+};
+inkChips(); tzChips();
+$("#inkler").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.ink = b.dataset.v; inkChips(); redraw(); });
+$("#tezhipler").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.tz = b.dataset.v; tzChips(); redraw(); });
+
+const ALANLAR = [["#font", "font"], ["#pat", "pat"], ["#kagit", "kagit"], ["#isleme", "isleme"]];
 for (const [id, k] of ALANLAR) $(id).value = S[k];
 $("#txt").value = S.txt; $("#hrk").checked = S.hrk; $("#sig").value = S.sig;
 $("#size").value = S.size; $("#sizeV").textContent = "%" + S.size;
@@ -48,6 +60,7 @@ const durumlar = () => {
   $("#cetvelBtn").setAttribute("aria-pressed", String(!!S.cetvel));
   basili("#maden .chip", b => b.dataset.m === S.ozelTz.maden);
   basili("#parca .chip", b => S[b.dataset.k] !== false && !!S[b.dataset.k]);
+  basili("#tigTur .chip", b => b.dataset.t === (S.tigTur || "klasik"));
 };
 durumlar();
 
@@ -83,42 +96,14 @@ function renkEditoru(kap, al, ver, enAz, zeminAdi, degisti) {
 renkEditoru("#ozelPal", () => S.ozelPal, d => { S.ozelPal.splice(0, S.ozelPal.length, ...d); }, 2, "Zemin",
   () => { S.pal = "Özel"; palChips(); redraw(); });
 renkEditoru("#ozelTz", () => [S.ozelTz.zemin, ...S.ozelTz.renkler], d => { S.ozelTz.zemin = d[0]; S.ozelTz.renkler = d.slice(1); }, 1, "Bordür zemini",
-  () => { S.tz = "Özel"; $("#tz").value = "Özel"; redraw(); });
+  () => { S.tz = "Özel"; tzChips(); redraw(); });
 $("#maden").addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return;
-  S.ozelTz.maden = b.dataset.m; S.tz = "Özel"; $("#tz").value = "Özel"; durumlar(); redraw();
+  S.ozelTz.maden = b.dataset.m; S.tz = "Özel"; tzChips(); durumlar(); redraw();
 });
 
-/* --- kendi yazı tipi: dosyadan yüklenir, bu cihazda (IndexedDB) saklanır --- */
-const fontDb = () => new Promise((ok, no) => {
-  const r = indexedDB.open("nesihLevha", 1);
-  r.onupgradeneeded = () => r.result.createObjectStore("fontlar");
-  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
-});
-async function fontEkle(ad, veri) {
-  const f = new FontFace(ad, veri); await f.load(); document.fonts.add(f);
-  if (![...$("#font").options].some(o => o.value === ad)) $("#font").insertAdjacentHTML("beforeend", `<option value="${esc(ad)}">${esc(ad)}</option>`);
-}
-(async () => {
-  try {
-    const db = await fontDb(), st_ = db.transaction("fontlar").objectStore("fontlar");
-    const kayitlar = await new Promise(ok => { const out = []; st_.openCursor().onsuccess = e => { const c = e.target.result; if (c) { out.push([c.key, c.value]); c.continue(); } else ok(out); }; });
-    for (const [ad, veri] of kayitlar) await fontEkle(ad, veri);
-    if (kayitlar.some(([ad]) => ad === S.font)) { $("#font").value = S.font; redraw(); }
-  } catch (e) {}
-  if (!$("#font").value) { S.font = "Amiri"; $("#font").value = "Amiri"; }
-})();
-$("#fontYukle").addEventListener("change", async e => {
-  const dosya = e.target.files[0]; if (!dosya) return;
-  const ad = "Yüklenen: " + dosya.name.replace(/\.[^.]+$/, "");
-  try {
-    const veri = await dosya.arrayBuffer();
-    await fontEkle(ad, veri);
-    try { const db = await fontDb(); db.transaction("fontlar", "readwrite").objectStore("fontlar").put(veri, ad); } catch (e) {}
-    S.font = ad; $("#font").value = ad; $("#fontSt").textContent = `“${dosya.name}” yüklendi ve seçildi.`; redraw();
-  } catch (err) { $("#fontSt").textContent = "Bu dosya yazı tipi olarak açılamadı (.ttf, .otf ya da .woff olmalı)."; }
-  e.target.value = "";
-});
+/* eski sürümde yüklenen yazı tipi seçili kaldıysa Amiri'ye dön */
+if (![...$("#font").options].some(o => o.value === S.font)) { S.font = "Amiri"; $("#font").value = "Amiri"; }
 
 /* --- yüzen küçük önizleme: ayarlar arasında aşağı inince levha köşede görünür --- */
 const mini = $("#mini"), miniCv = $("#miniCv");
@@ -146,6 +131,7 @@ async function draw() {
   if (S.ebru !== false) ctx.drawImage(makeEbru(W, H, S), 0, 0, W, H);
   const A = drawFrame(ctx, W, H, S);
   zeminIslemesi(ctx, A, S);
+  varakSusu(ctx, A, S);
   const kutular = sayfaDuzeni(ctx, A, S);
   A.kosebentler();
   kelimeListesi = await drawText(ctx, S, A, kutular);
@@ -168,6 +154,7 @@ const chipGrubu = (id, attr, alan) => $(id).addEventListener("click", e => {
 });
 chipGrubu("#oris", "o", "ori"); chipGrubu("#duzen", "d", "duzen"); chipGrubu("#sayfa", "s", "sayfa");
 $("#yaslaBtn").addEventListener("click", () => { S.yasla = !S.yasla; durumlar(); redraw(); });
+$("#tigTur").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.tigTur = b.dataset.t; if (!S.tig) S.tig = true; durumlar(); redraw(); });
 $("#parca").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S[b.dataset.k] = !S[b.dataset.k]; durumlar(); redraw(); });
 $("#cetvelBtn").addEventListener("click", () => { S.cetvel = !S.cetvel; durumlar(); redraw(); });
 $("#size").addEventListener("input", e => { S.size = +e.target.value; $("#sizeV").textContent = "%" + S.size; redraw(); });
@@ -309,7 +296,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v10";
+const SURUM = "v11";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
