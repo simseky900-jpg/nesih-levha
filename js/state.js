@@ -125,6 +125,12 @@ try { Object.assign(S, JSON.parse(localStorage.getItem("nesihLevha") || "{}")); 
 const renkMi = c => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
 if (!Array.isArray(S.ozelPal) || S.ozelPal.length < 2 || !S.ozelPal.every(renkMi)) S.ozelPal = ["#f1e6d0", "#b3263a", "#1d4e89", "#e3a83f"];
 if (!S.ozelTz || !renkMi(S.ozelTz.zemin) || !Array.isArray(S.ozelTz.renkler)) S.ozelTz = { zemin: "#14275a", maden: "altin", renkler: ["#b3262c", "#f4efe2"] };
+// tezhip parçaları ayrı ayrı açılıp kapanır; eski "frm" seçiminden çevir
+if (typeof S.bordur !== "boolean") {
+  const f = S.frm;
+  S.altin = true; S.bordur = f === "bordur" || f === "tam" || f === "tig"; S.kose = f === "kose" || f === "tam"; S.tig = f === "tig";
+}
+if (typeof S.ebru !== "boolean") S.ebru = true;
 PALS["Özel"] = S.ozelPal;
 TEZHIPLER["Özel"] = S.ozelTz;
 // eski sürümlerden kalan değerleri yeni adlara çevir
