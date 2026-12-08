@@ -3,6 +3,9 @@
 import { goldG, rosette } from "./tezhip.js";
 import { MUREKKEPLER } from "./state.js";
 
+/* yazı tipi; eksik harf olursa Amiri'den alınır */
+const yaziTipi = S => `"${S.font}", "Amiri"`;
+
 /* harekeler ve Kur'an işaretleri */
 const HRK = /[ً-ٰٟۖ-ۭ]/g;
 
@@ -11,7 +14,7 @@ const HRK = /[ً-ٰٟۖ-ۭ]/g;
 /* Otomatik: kutuya sığan en büyük boyutu bulur; yazılan satırlar az küçülmeyle sığıyorsa bölmez. */
 function otomatik(ctx, font, paragraflar, bw, bh, LH, olcek) {
   const lay = (sz, kir = true) => {
-    ctx.font = `${sz}px "${font}"`;
+    ctx.font = `${sz}px ${font}`;
     const out = [];
     for (const para of paragraflar) {
       if (!kir) { out.push(para.trim().split(/\s+/).join(" ")); continue; }
@@ -39,7 +42,7 @@ function otomatik(ctx, font, paragraflar, bw, bh, LH, olcek) {
 /* Tek / iki / üç satır: tüm kelimeleri en dengeli genişlikte n satıra böler. */
 function bolunmus(ctx, font, paragraflar, bw, bh, LH, n, olcek) {
   const k = paragraflar.join(" ").split(/\s+/).filter(Boolean), N = k.length;
-  ctx.font = `100px "${font}"`;
+  ctx.font = `100px ${font}`;
   const gw = k.map(x => ctx.measureText(x).width), sp = ctx.measureText(" ").width;
   const gen = (a, b) => { let t = 0; for (let i = a; i < b; i++) t += gw[i]; return t + sp * Math.max(0, b - a - 1); };
   let enIyi = [[0, N]], puan = gen(0, N);
@@ -132,7 +135,7 @@ const ayarAl = (S, idx, kelime) => { const a = S.kelime && S.kelime[idx]; return
 
 /* Bir satırı kelime kelime çizer; yaslama, keşide ve kelime ayarlarını uygular. Sonraki kelime sırasını döndürür. */
 function satirCiz(ctx, S, A, satir, cx, y, hedef, sz, sayac, liste) {
-  ctx.font = `${sz}px "${S.font}"`;
+  ctx.font = `${sz}px ${yaziTipi(S)}`;
   const dogal = ctx.measureText(satir).width;
   const yasla = S.yasla && dogal >= hedef * .45 && hedef - dogal > 1;
   const s = yasla ? kesideli(ctx, satir, hedef) : satir;
@@ -140,10 +143,10 @@ function satirCiz(ctx, S, A, satir, cx, y, hedef, sz, sayac, liste) {
   const olc = parca.map((p, i) => {
     liste.push(asil[i]);
     const a = ayarAl(S, sayac + i, asil[i]), z = sz * (a ? (a.boy || 100) / 100 : 1);
-    ctx.font = `${z}px "${S.font}"`;
+    ctx.font = `${z}px ${yaziTipi(S)}`;
     return { p, z, w: ctx.measureText(p).width, a };
   });
-  ctx.font = `${sz}px "${S.font}"`;
+  ctx.font = `${sz}px ${yaziTipi(S)}`;
   const bosluk = ctx.measureText(" ").width, toplam = olc.reduce((t, o) => t + o.w, 0);
   const ara = yasla && olc.length > 1 ? Math.max(bosluk * .5, (hedef - toplam) / (olc.length - 1)) : bosluk;
   let x = cx + (toplam + ara * (olc.length - 1)) / 2;   // sağdan sola
@@ -152,7 +155,7 @@ function satirCiz(ctx, S, A, satir, cx, y, hedef, sz, sayac, liste) {
     ctx.save();
     ctx.translate(x - o.w / 2 + (a ? (a.dx || 0) / 100 * sz : 0), y + (a ? (a.dy || 0) / 100 * sz : 0));
     if (a && a.don) ctx.rotate(a.don * Math.PI / 180);
-    ctx.font = `${o.z}px "${S.font}"`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.direction = "rtl";
+    ctx.font = `${o.z}px ${yaziTipi(S)}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.direction = "rtl";
     ctx.fillStyle = murekkep(ctx, a && a.renk ? a.renk : S.ink, A, o.z);
     ctx.fillText(o.p, 0, 0);
     ctx.restore();
@@ -161,11 +164,11 @@ function satirCiz(ctx, S, A, satir, cx, y, hedef, sz, sayac, liste) {
   return sayac + olc.length;
 }
 
-/* Satır cetveli: çift altın çizgi */
-function cetvel(ctx, A, xa, xb, y) {
+/* Satır cetveli: yazı boyuyla orantılı ince çift altın çizgi */
+function cetvel(ctx, A, xa, xb, y, sz) {
   ctx.save(); ctx.shadowColor = "transparent"; ctx.strokeStyle = A.gold;
-  ctx.lineWidth = A.m * .0028; ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.stroke();
-  ctx.lineWidth = A.m * .001; ctx.beginPath(); ctx.moveTo(xa, y + A.m * .005); ctx.lineTo(xb, y + A.m * .005); ctx.stroke();
+  ctx.lineWidth = Math.max(1, sz * .035); ctx.beginPath(); ctx.moveTo(xa, y); ctx.lineTo(xb, y); ctx.stroke();
+  ctx.lineWidth = Math.max(.6, sz * .012); ctx.beginPath(); ctx.moveTo(xa, y + sz * .07); ctx.lineTo(xb, y + sz * .07); ctx.stroke();
   ctx.restore();
 }
 
@@ -173,15 +176,16 @@ function cetvel(ctx, A, xa, xb, y) {
 function cizBlok(ctx, S, A, paragraflar, kutu, LH, sayac, liste) {
   const bw = kutu.x1 - kutu.x0, bh = kutu.y1 - kutu.y0, olcek = S.size / 100;
   const duzen = kutu.rol === "ust" ? "tek" : S.duzen;
-  const f = duzen === "oto" || duzen === "siir" ? otomatik(ctx, S.font, paragraflar, bw, bh, LH, olcek)
-    : bolunmus(ctx, S.font, paragraflar, bw, bh, LH, { tek: 1, iki: 2, uc: 3 }[duzen] || 1, olcek);
-  ctx.font = `${f.sz}px "${S.font}"`;
+  const f = duzen === "oto" || duzen === "siir" ? otomatik(ctx, yaziTipi(S), paragraflar, bw, bh, LH, olcek)
+    : bolunmus(ctx, yaziTipi(S), paragraflar, bw, bh, LH, { tek: 1, iki: 2, uc: 3 }[duzen] || 1, olcek);
+  ctx.font = `${f.sz}px ${yaziTipi(S)}`;
   const cx = (kutu.x0 + kutu.x1) / 2, sh = f.sz * LH, tot = f.lines.length * sh, top = kutu.y0 + (bh - tot) / 2 + sh / 2;
   const hedef = Math.max(bw * olcek, ...f.lines.map(l => ctx.measureText(l).width));
   f.lines.forEach((l, i) => { sayac = satirCiz(ctx, S, A, l, cx, top + i * sh, hedef, f.sz, sayac, liste); });
   if (S.cetvel) {
-    const xa = cx - hedef / 2 - f.sz * .3, xb = cx + hedef / 2 + f.sz * .3;
-    for (let i = 0; i <= f.lines.length; i++) cetvel(ctx, A, xa, xb, top + (i - .5) * sh);
+    // her satırın altına, yaslanan yazı genişliğinde
+    const xa = cx - hedef / 2, xb = cx + hedef / 2;
+    for (let i = 0; i < f.lines.length; i++) cetvel(ctx, A, xa, xb, top + i * sh + f.sz * .62, f.sz);
   }
   return sayac;
 }
@@ -190,7 +194,7 @@ function cizBlok(ctx, S, A, paragraflar, kutu, LH, sayac, liste) {
 const KITA_ARASI = .7;   // satır yüksekliği cinsinden
 function siirCiz(ctx, S, A, kutu, kitalar, LH, liste) {
   const bw = kutu.x1 - kutu.x0, bh = kutu.y1 - kutu.y0, olcek = S.size / 100;
-  ctx.font = `100px "${S.font}"`;
+  ctx.font = `100px ${yaziTipi(S)}`;
   // öğeler: satır (çift: beyit yan yana; tek: her mısra ayrı satır) ya da kıta arası boşluk
   const ogeYap = cift => {
     const o = [];
@@ -223,36 +227,44 @@ function siirCiz(ctx, S, A, kutu, kitalar, LH, liste) {
     return sutunlar.map(s => { while (s.length && s[0].bosluk) s.shift(); while (s.length && s[s.length - 1].bosluk) s.pop(); return s; }).filter(s => s.length);
   };
   // adaylar: beyit yan yana ya da mısralar alt alta, 1–3 sütun; en büyük yazıyı veren seçilir
+  // tek satırı açıkta kalan kıta varsa yan yana düzen biraz geri planda kalır (son mısra ortada tek kalmasın)
+  const tekKalan = kitalar.some(k => k.length % 2);
   let en = null;
   for (const cift of [true, false]) {
     ogeler = ogeYap(cift); toplam = ogeler.reduce((t, o) => t + boy(o), 0);
     for (let k = 1; k <= 3; k++) {
-      const sut = bol(k), ara = bw * .06, cw = (bw - ara * (sut.length - 1)) / sut.length, mw = cift ? cw * .46 : cw;
+      const sut = bol(k), ara = bw * .06, cw = (bw - ara * (sut.length - 1)) / sut.length, mw = cift ? cw * .47 : cw;
       const yuk = Math.max(...sut.map(s => s.reduce((t, o) => t + boy(o), 0)));
       const sz = Math.min(100 * mw / enGenis, bh / (yuk * LH));
-      if (!en || sz > en.sz * 1.04) en = { sz, sut, ara, cw, mw, yuk };
+      const puan = sz * (cift && tekKalan ? .85 : 1);
+      if (!en || puan > en.puan * 1.04) en = { sz, puan, sut, ara, cw, mw, yuk };
     }
   }
-  const sz = en.sz * olcek, sh = sz * LH, top = kutu.y0 + (bh - en.yuk * sh) / 2;
+  const sz = en.sz * olcek;
+  // genişlik sınırladıysa dikeyde kalan boşluğu satır aralığına dağıt (en çok 1,6 kat)
+  const sh = Math.max(sz * LH, Math.min(bh * olcek / en.yuk, sz * LH * 1.6)), top = kutu.y0 + (bh - en.yuk * sh) / 2;
   let sayac = 0;
   en.sut.forEach((s, c) => {
     // sağdan sola: ilk sütun sağda; her beyitte ilk mısra sağda, ikincisi solda
     const sag = kutu.x1 - c * (en.cw + en.ara), sol = sag - en.cw, mw = en.mw * olcek;
-    if (S.cetvel && c) { ctx.save(); ctx.strokeStyle = A.gold; ctx.lineWidth = A.m * .002; ctx.beginPath(); ctx.moveTo(sag + en.ara / 2, top); ctx.lineTo(sag + en.ara / 2, top + en.yuk * sh); ctx.stroke(); ctx.restore(); }
-    const ortaSag = sag - en.cw * .23, ortaSol = sol + en.cw * .23;
+    if (S.cetvel && c) { ctx.save(); ctx.strokeStyle = A.gold; ctx.lineWidth = Math.max(1, sz * .03); ctx.beginPath(); ctx.moveTo(sag + en.ara / 2, top); ctx.lineTo(sag + en.ara / 2, top + en.yuk * sh); ctx.stroke(); ctx.restore(); }
+    const ortaSag = sag - en.cw * .235, ortaSol = sol + en.cw * .235;
     let y = top;
     for (const o of s) {
       if (o.bosluk) {
-        if (S.cetvel) rosette(ctx, (sag + sol) / 2, y + KITA_ARASI * sh / 2, sz * .16, A.gold, A.zemin);
+        if (S.cetvel) rosette(ctx, (sag + sol) / 2, y + KITA_ARASI * sh / 2, sz * .22, A.gold, A.zemin);
         y += KITA_ARASI * sh; continue;
       }
-      const yc = y + sh / 2;
+      const yc = y + sh / 2, alt = yc + sz * .62;
       if (o.b) {
         sayac = satirCiz(ctx, S, A, o.a, ortaSag, yc, mw, sz, sayac, liste);
         sayac = satirCiz(ctx, S, A, o.b, ortaSol, yc, mw, sz, sayac, liste);
-        if (S.cetvel) rosette(ctx, (sag + sol) / 2, yc, sz * .12, A.gold, A.zemin);
-      } else sayac = satirCiz(ctx, S, A, o.a, (sag + sol) / 2, yc, mw, sz, sayac, liste);
-      if (S.cetvel) cetvel(ctx, A, sol, sag, y + sh);
+        if (S.cetvel) { cetvel(ctx, A, ortaSag - mw / 2, ortaSag + mw / 2, alt, sz); cetvel(ctx, A, ortaSol - mw / 2, ortaSol + mw / 2, alt, sz); }
+      } else {
+        const ox = (sag + sol) / 2;
+        sayac = satirCiz(ctx, S, A, o.a, ox, yc, mw, sz, sayac, liste);
+        if (S.cetvel) cetvel(ctx, A, ox - mw / 2, ox + mw / 2, alt, sz);
+      }
       y += sh;
     }
   });
@@ -261,18 +273,24 @@ function siirCiz(ctx, S, A, kutu, kitalar, LH, liste) {
 
 /* Metni sayfa kutularına çizer; çizilen kelimelerin sırasını döndürür (kelime ince ayarı listesi için). */
 export async function drawText(ctx, S, A, kutular) {
-  await document.fonts.load(`64px "${S.font}"`, "بسم الله");
+  await document.fonts.load(`64px ${yaziTipi(S)}`, "بسم الله");
   const t = (S.hrk ? S.txt : S.txt.replace(HRK, "")).trim() || "…";
-  const LH = S.hrk ? 1.75 : 1.5;
-  const paragraflar = t.split(/\n+/).map(p => p.trim().split(/\s+/).join(" ")).filter(Boolean);
+  // ta'lik (nesta'lik) harfleri çok yukarı ve aşağı taşar: satır aralığı daha geniş
+  const LH = (S.hrk ? 1.75 : 1.5) * (S.font === "Noto Nastaliq Urdu" ? 1.45 : 1);
+  // satırlar: harf içermeyen satır (boş, yalnız boşluk ya da görünmez işaret) kıta arasıdır
+  const ham = t.split(/\r\n|\r|\n|\u2028|\u2029/).map(s => s.replace(/[\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "").trim().split(/\s+/).join(" "));
+  const dolu = s => /\p{L}/u.test(s);
+  const paragraflar = ham.filter(dolu);
+  if (!paragraflar.length) paragraflar.push("…");
   const liste = [];
   ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
 
   // şiir: "Şiir" seçildiyse ya da otomatikte 8 ve daha fazla satır varsa beyit düzeni
-  const satirlar = t.split("\n").map(s => s.trim()).filter(Boolean);
-  const siir = kutular.length === 1 && (S.duzen === "siir" ? satirlar.length >= 2 : S.duzen === "oto" && satirlar.length >= 8);
+  const siir = kutular.length === 1 && (S.duzen === "siir" ? paragraflar.length >= 2 : S.duzen === "oto" && paragraflar.length >= 8);
   if (siir) {
-    const kitalar = t.split(/\n\s*\n/).map(k => k.split("\n").map(s => s.trim().split(/\s+/).join(" ")).filter(Boolean)).filter(k => k.length);
+    const kitalar = [[]];
+    for (const s of ham) { if (dolu(s)) kitalar[kitalar.length - 1].push(s); else if (kitalar[kitalar.length - 1].length) kitalar.push([]); }
+    if (!kitalar[kitalar.length - 1].length) kitalar.pop();
     siirCiz(ctx, S, A, kutular[0], kitalar, LH, liste);
   } else if (kutular.length === 2) {
     // kıt'a: ilk satır üste, kalanı alta
@@ -287,7 +305,7 @@ export async function drawText(ctx, S, A, kutular) {
   // ketebe
   if (S.sig) {
     const { x0, y1, ii, kr, hasK, m } = A;
-    ctx.font = `${Math.round(m * .026)}px "${S.font}"`; ctx.direction = "rtl"; ctx.textAlign = "left";
+    ctx.font = `${Math.round(m * .026)}px ${yaziTipi(S)}`; ctx.direction = "rtl"; ctx.textAlign = "left";
     ctx.fillStyle = murekkep(ctx, S.ink, A, m * .026); ctx.globalAlpha = .85;
     ctx.save(); ctx.translate(x0 + ii + (hasK ? kr * 1.05 : m * .04), y1 - ii - m * .04); ctx.fillText(S.sig, 0, 0); ctx.restore();
     ctx.globalAlpha = 1; ctx.shadowColor = "transparent";
