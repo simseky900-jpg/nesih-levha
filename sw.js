@@ -1,6 +1,6 @@
 /* Uygulamayı internetsiz çalıştırır: ilk açılışta tüm dosyaları önbelleğe alır, sonra önbellekten sunar.
    Bir dosya değiştiğinde SURUM'ü artırın; eski önbellek silinir. */
-const SURUM = "nesih-levha-v1";
+const SURUM = "nesih-levha-v2";
 const DOSYALAR = [
   "./", "index.html", "manifest.webmanifest",
   "css/style.css", "css/fonts.css",
