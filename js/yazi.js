@@ -148,7 +148,8 @@ function satirCiz(ctx, S, A, satir, cx, y, hedef, sz, sayac, liste) {
   });
   ctx.font = `${sz}px ${yaziTipi(S)}`;
   const bosluk = ctx.measureText(" ").width, toplam = olc.reduce((t, o) => t + o.w, 0);
-  const ara = yasla && olc.length > 1 ? Math.max(bosluk * .5, (hedef - toplam) / (olc.length - 1)) : bosluk;
+  // kelime arası en çok 3 boşluk kadar açılır; keşide yetmezse satır ortada kalır, kelimeler kopuk durmaz
+  const ara = yasla && olc.length > 1 ? Math.min(bosluk * 3, Math.max(bosluk * .5, (hedef - toplam) / (olc.length - 1))) : bosluk;
   let x = cx + (toplam + ara * (olc.length - 1)) / 2;   // sağdan sola
   for (const o of olc) {
     const a = o.a;
