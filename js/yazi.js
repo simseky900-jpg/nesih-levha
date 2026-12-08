@@ -1,16 +1,19 @@
-/* Yazı: metni yazı alanına sığdırıp nesih olarak dizer, ketebeyi ekler */
+/* Yazı: metni kutulara dizer (otomatik / tek / iki / üç satır), iki yana yaslar (keşide),
+   kelime kelime ince ayarı uygular ve ketebeyi ekler. */
 import { goldG } from "./tezhip.js";
+import { MUREKKEPLER } from "./state.js";
 
 /* harekeler ve Kur'an işaretleri */
-const HRK = /[ً-ٰٟۖ-ۭ]/g;
+const HRK = /[ً-ٰٟۖ-ۭ]/g;
 
-/* Satırları kırarak bw×bh kutusuna sığan en büyük punto boyutunu ikili aramayla bulur,
-   sonra seçilen ölçeğe (%) göre satırları o boyutta yeniden dizer: küçülen yazı yan yana sığıyorsa alt satıra inmez. */
-function fit(ctx, font, lines0, bw, bh, LH, scale = 1) {
+/* ---- Satır düzeni ---- */
+
+/* Otomatik: kutuya sığan en büyük boyutu bulur; yazılan satırlar az küçülmeyle sığıyorsa bölmez. */
+function otomatik(ctx, font, paragraflar, bw, bh, LH, olcek) {
   const lay = (sz, kir = true) => {
     ctx.font = `${sz}px "${font}"`;
     const out = [];
-    for (const para of lines0) {
+    for (const para of paragraflar) {
       if (!kir) { out.push(para.trim().split(/\s+/).join(" ")); continue; }
       let cur = "";
       for (const w of para.split(/\s+/).filter(Boolean)) {
@@ -28,22 +31,42 @@ function fit(ctx, font, lines0, bw, bh, LH, scale = 1) {
     return best;
   };
   const kirik = enBuyuk(true), butun = enBuyuk(false);
-  // yazılan satırlar bölünmeden sığıyorsa ve yazı en çok %20 küçülüyorsa bölme (yalnız kalan kelime olmasın)
   const kir = !(butun && butun >= kirik * .8);
-  const sz = ((kir ? kirik : butun) || 10) * scale;
+  const sz = ((kir ? kirik : butun) || 10) * olcek;
   return { sz, lines: lay(sz, kir).out };
 }
 
-/* ---- İki yana yaslama: keşide (tatvil) ile, yetmezse kelime aralarıyla ---- */
-const TATVIL = "ـ";
-const ISARET = /[ً-ٰٟۖ-ۭ]/;                       // harekeler
-const HARF = /[ؠ-ؿف-يٮ-ۓەۺ-ۼ]/; // Arap harfleri (tatvil hariç)
-const SOLA_BAGLANMAZ = new Set([..."ءآأؤإاٱةدذرزوژۀ"]);                     // kendinden sonrakine bitişmeyenler
-const ELIF = new Set([..."اأإآٱ"]);
-const KESIDE_SINIRI = 6;                                                     // bir aralığa en çok bu kadar tatvil
+/* Tek / iki / üç satır: tüm kelimeleri en dengeli genişlikte n satıra böler. */
+function bolunmus(ctx, font, paragraflar, bw, bh, LH, n, olcek) {
+  const k = paragraflar.join(" ").split(/\s+/).filter(Boolean), N = k.length;
+  ctx.font = `100px "${font}"`;
+  const gw = k.map(x => ctx.measureText(x).width), sp = ctx.measureText(" ").width;
+  const gen = (a, b) => { let t = 0; for (let i = a; i < b; i++) t += gw[i]; return t + sp * Math.max(0, b - a - 1); };
+  let enIyi = [[0, N]], puan = gen(0, N);
+  if (n >= 2 && N >= 2) {
+    if (n === 2 || N === 2) {
+      for (let a = 1; a < N; a++) { const p = Math.max(gen(0, a), gen(a, N)); if (p < puan) { puan = p; enIyi = [[0, a], [a, N]]; } }
+    } else {
+      puan = Infinity;
+      for (let a = 1; a < N - 1; a++) for (let b = a + 1; b < N; b++) {
+        const p = Math.max(gen(0, a), gen(a, b), gen(b, N)); if (p < puan) { puan = p; enIyi = [[0, a], [a, b], [b, N]]; }
+      }
+    }
+  }
+  const lines = enIyi.map(([a, b]) => k.slice(a, b).join(" "));
+  const sz = Math.min(100 * bw / Math.max(puan, 1), bh / (lines.length * LH)) * olcek;
+  return { sz, lines };
+}
 
-/* Satırda keşide konabilecek yerler. Her kelimenin son uygun aralığı önceliklidir (klasik keşide yeri);
-   "Allah" lafzı ve lâm-elif bağı bozulmasın diye atlanır. */
+/* ---- İki yana yaslama: keşide (tatvil) ---- */
+const TATVIL = "ـ";
+const ISARET = /[ً-ٰٟۖ-ۭ]/;
+const HARF = /[ؠ-ؿف-يٮ-ۓەۺ-ۼ]/;
+const SOLA_BAGLANMAZ = new Set([..."ءآأؤإاٱةدذرزوژۀ"]);
+const ELIF = new Set([..."اأإآٱ"]);
+const KESIDE_SINIRI = 6;
+
+/* Keşide konabilecek yerler; her kelimenin son uygun aralığı önceliklidir. "Allah" ve lâm-elif atlanır. */
 function kesideYerleri(satir) {
   const yerler = [];
   let bas = 0;
@@ -55,10 +78,9 @@ function kesideYerleri(satir) {
       const kelimeYerleri = [];
       for (let k = 0; k < harfler.length - 1; k++) {
         const a = kelime[harfler[k]], b = kelime[harfler[k + 1]];
-        let arada = true;  // iki harf arasında yalnız hareke olmalı (ZWNJ vb. bağı keser)
+        let arada = true;
         for (let j = harfler[k] + 1; j < harfler[k + 1]; j++) if (!ISARET.test(kelime[j])) arada = false;
-        if (arada && !SOLA_BAGLANMAZ.has(a) && b !== "ء" && !(a === "ل" && ELIF.has(b)))
-          kelimeYerleri.push(bas + harfler[k + 1]);
+        if (arada && !SOLA_BAGLANMAZ.has(a) && b !== "ء" && !(a === "ل" && ELIF.has(b))) kelimeYerleri.push(bas + harfler[k + 1]);
       }
       kelimeYerleri.forEach((p, i) => yerler.push({ p, oncelik: i === kelimeYerleri.length - 1 ? 0 : 1 }));
     }
@@ -66,77 +88,118 @@ function kesideYerleri(satir) {
   }
   return yerler;
 }
-
 function tatvilEkle(satir, sayilar) {
   let s = satir;
   [...sayilar.entries()].sort((a, b) => b[0] - a[0]).forEach(([p, n]) => { if (n > 0) s = s.slice(0, p) + TATVIL.repeat(n) + s.slice(p); });
   return s;
 }
-
-/* Satırı hedef genişliğe yaslar ve çizer (cx: orta, hedef: satır bloğunun genişliği). */
-function yasliCiz(ctx, satir, cx, y, hedef) {
-  const w = ctx.measureText(satir).width;
-  // zaten dolu ya da çok kısa (ör. son satır) ise ortala
-  if (hedef - w < 1 || w < hedef * .45) { ctx.fillText(satir, cx, y); return; }
-  let s = satir;
-  const yerler = kesideYerleri(satir);
-  if (yerler.length) {
-    const tw = ctx.measureText(TATVIL).width || 1;
-    let n = Math.floor((hedef - w) / tw);
-    const sayilar = new Map(), sira = [];
-    const birinciler = yerler.filter(yer => yer.oncelik === 0);
-    for (let tur = 0; n > 0 && tur < KESIDE_SINIRI * 2; tur++) {
-      let ilerledi = false;
-      for (const yer of (tur < 2 ? birinciler : yerler)) {
-        if (n <= 0) break;
-        const c = sayilar.get(yer.p) || 0;
-        if (c >= KESIDE_SINIRI) continue;
-        sayilar.set(yer.p, c + 1); sira.push(yer.p); n--; ilerledi = true;
-      }
-      if (!ilerledi && tur >= 2) break;
+/* Satıra hedef genişliğe kadar tatvil ekler (o anki ctx.font ile ölçer). */
+function kesideli(ctx, satir, hedef) {
+  const w = ctx.measureText(satir).width, yerler = kesideYerleri(satir);
+  if (!yerler.length) return satir;
+  const tw = ctx.measureText(TATVIL).width || 1;
+  let n = Math.floor((hedef - w) / tw);
+  const sayilar = new Map(), sira = [], birinciler = yerler.filter(y => y.oncelik === 0);
+  for (let tur = 0; n > 0 && tur < KESIDE_SINIRI * 2; tur++) {
+    let ilerledi = false;
+    for (const yer of (tur < 2 ? birinciler : yerler)) {
+      if (n <= 0) break;
+      const c = sayilar.get(yer.p) || 0;
+      if (c >= KESIDE_SINIRI) continue;
+      sayilar.set(yer.p, c + 1); sira.push(yer.p); n--; ilerledi = true;
     }
-    s = tatvilEkle(satir, sayilar);
-    // ölçüm taşarsa son eklenenleri geri al
-    while (sira.length && ctx.measureText(s).width > hedef) { const p = sira.pop(); sayilar.set(p, sayilar.get(p) - 1); s = tatvilEkle(satir, sayilar); }
+    if (!ilerledi && tur >= 2) break;
   }
-  const kelimeler = s.split(" "), kalan = hedef - ctx.measureText(s).width;
-  if (kelimeler.length > 1 && kalan > 1) {
-    // kalan boşluğu kelime aralarına dağıt: sağ kenardan sola doğru kelime kelime çiz
-    const ara = ctx.measureText(" ").width + kalan / (kelimeler.length - 1);
-    let x = cx + hedef / 2;
-    ctx.textAlign = "right";
-    for (const k of kelimeler) { ctx.fillText(k, x, y); x -= ctx.measureText(k).width + ara; }
-    ctx.textAlign = "center";
-  } else ctx.fillText(s, cx, y);
+  let s = tatvilEkle(satir, sayilar);
+  while (sira.length && ctx.measureText(s).width > hedef) { const p = sira.pop(); sayilar.set(p, sayilar.get(p) - 1); s = tatvilEkle(satir, sayilar); }
+  return s;
 }
 
-export async function drawText(ctx, S, { x0, y0, x1, y1, ii, kr, hasK, m }) {
+/* ---- Mürekkep ---- */
+function murekkep(ctx, ad, A, z) {
+  let v = MUREKKEPLER[ad] || ad;
+  if (A.koyu && v === MUREKKEPLER["İs mürekkebi"]) v = "altin";   // koyu kâğıtta siyah görünmez
+  if (v === "altin" || v === "sim") {
+    ctx.shadowColor = "rgba(40,30,0,.35)"; ctx.shadowBlur = A.m * .003; ctx.shadowOffsetY = A.m * .001;
+    return goldG(ctx, 0, -z * .6, 0, z * .6, v);
+  }
+  ctx.shadowColor = "transparent";
+  return v;
+}
+
+/* ---- Kelime ince ayarı ---- */
+const ayarAl = (S, idx, kelime) => { const a = S.kelime && S.kelime[idx]; return a && a.k === kelime ? a : null; };
+
+/* Bir satırı kelime kelime çizer; yaslama, keşide ve kelime ayarlarını uygular. Sonraki kelime sırasını döndürür. */
+function satirCiz(ctx, S, A, satir, cx, y, hedef, sz, sayac, liste) {
+  ctx.font = `${sz}px "${S.font}"`;
+  const dogal = ctx.measureText(satir).width;
+  const yasla = S.yasla && dogal >= hedef * .45 && hedef - dogal > 1;
+  const s = yasla ? kesideli(ctx, satir, hedef) : satir;
+  const asil = satir.split(" "), parca = s.split(" ");
+  const olc = parca.map((p, i) => {
+    liste.push(asil[i]);
+    const a = ayarAl(S, sayac + i, asil[i]), z = sz * (a ? (a.boy || 100) / 100 : 1);
+    ctx.font = `${z}px "${S.font}"`;
+    return { p, z, w: ctx.measureText(p).width, a };
+  });
+  ctx.font = `${sz}px "${S.font}"`;
+  const bosluk = ctx.measureText(" ").width, toplam = olc.reduce((t, o) => t + o.w, 0);
+  const ara = yasla && olc.length > 1 ? Math.max(bosluk * .5, (hedef - toplam) / (olc.length - 1)) : bosluk;
+  let x = cx + (toplam + ara * (olc.length - 1)) / 2;   // sağdan sola
+  for (const o of olc) {
+    const a = o.a;
+    ctx.save();
+    ctx.translate(x - o.w / 2 + (a ? (a.dx || 0) / 100 * sz : 0), y + (a ? (a.dy || 0) / 100 * sz : 0));
+    if (a && a.don) ctx.rotate(a.don * Math.PI / 180);
+    ctx.font = `${o.z}px "${S.font}"`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.direction = "rtl";
+    ctx.fillStyle = murekkep(ctx, a && a.renk ? a.renk : S.ink, A, o.z);
+    ctx.fillText(o.p, 0, 0);
+    ctx.restore();
+    x -= o.w + ara;
+  }
+  return sayac + olc.length;
+}
+
+/* Bir kutuya paragrafları dizer. */
+function cizBlok(ctx, S, A, paragraflar, kutu, LH, sayac, liste) {
+  const bw = kutu.x1 - kutu.x0, bh = kutu.y1 - kutu.y0, olcek = S.size / 100;
+  const duzen = kutu.rol === "ust" ? "tek" : S.duzen;
+  const f = duzen === "oto" ? otomatik(ctx, S.font, paragraflar, bw, bh, LH, olcek)
+    : bolunmus(ctx, S.font, paragraflar, bw, bh, LH, { tek: 1, iki: 2, uc: 3 }[duzen] || 1, olcek);
+  ctx.font = `${f.sz}px "${S.font}"`;
+  const cx = (kutu.x0 + kutu.x1) / 2, tot = f.lines.length * f.sz * LH, top = kutu.y0 + (bh - tot) / 2 + f.sz * LH / 2;
+  const hedef = Math.max(bw * olcek, ...f.lines.map(l => ctx.measureText(l).width));
+  f.lines.forEach((l, i) => { sayac = satirCiz(ctx, S, A, l, cx, top + i * f.sz * LH, hedef, f.sz, sayac, liste); });
+  return sayac;
+}
+
+/* Metni sayfa kutularına çizer; çizilen kelimelerin sırasını döndürür (kelime ince ayarı listesi için). */
+export async function drawText(ctx, S, A, kutular) {
   await document.fonts.load(`64px "${S.font}"`, "بسم الله");
   const t = (S.hrk ? S.txt : S.txt.replace(HRK, "")).trim() || "…";
-  // köşebentler yalnız köşede: yanlardan az, üst-alttan köşebent kadar boşluk bırak
-  const padX = m * .045 + (hasK ? kr * .12 : 0), padY = (hasK ? kr * .8 : 0) + m * .05;
-  const bw = x1 - x0 - 2 * padX, bh = y1 - y0 - 2 * padY - (S.sig ? m * .05 : 0), LH = S.hrk ? 1.75 : 1.5;
+  const LH = S.hrk ? 1.75 : 1.5;
+  const paragraflar = t.split(/\n+/).map(p => p.trim().split(/\s+/).join(" ")).filter(Boolean);
+  const liste = [];
+  ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
 
-  const f = fit(ctx, S.font, t.split(/\n+/), bw, bh, LH, S.size / 100);
-
-  ctx.font = `${f.sz}px "${S.font}"`; ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillStyle = S.ink === "gold" ? goldG(ctx, 0, y0, 0, y1) : S.ink;
-  const tot = f.lines.length * f.sz * LH, top = y0 + padY + (bh - tot) / 2 + f.sz * LH / 2;
-  if (S.ink === "gold") { ctx.shadowColor = "rgba(60,40,0,.35)"; ctx.shadowBlur = m * .003; ctx.shadowOffsetY = m * .001; }
-  const cx = (x0 + x1) / 2;
-  // yaslama hedefi: çerçevenin iki iç kenarı arası (yazı boyutu küçültüldükçe orantılı daralır)
-  const hedef = Math.max(bw * S.size / 100, ...f.lines.map(l => ctx.measureText(l).width));
-  f.lines.forEach((l, i) => {
-    const y = top + i * f.sz * LH;
-    if (S.yasla) yasliCiz(ctx, l, cx, y, hedef); else ctx.fillText(l, cx, y);
-  });
+  if (kutular.length === 2) {
+    // kıt'a: ilk satır üste, kalanı alta
+    let ust, alt;
+    if (paragraflar.length >= 2) { ust = [paragraflar[0]]; alt = paragraflar.slice(1); }
+    else { const k = paragraflar[0].split(" "), n = Math.ceil(k.length / 3); ust = [k.slice(0, n).join(" ")]; alt = k.length > n ? [k.slice(n).join(" ")] : []; }
+    const sayac = cizBlok(ctx, S, A, ust, kutular[0], LH, 0, liste);
+    if (alt.length) cizBlok(ctx, S, A, alt, kutular[1], LH, sayac, liste);
+  } else cizBlok(ctx, S, A, paragraflar, kutular[0], LH, 0, liste);
   ctx.shadowColor = "transparent";
 
   // ketebe
   if (S.sig) {
+    const { x0, y1, ii, kr, hasK, m } = A;
     ctx.font = `${Math.round(m * .026)}px "${S.font}"`; ctx.direction = "rtl"; ctx.textAlign = "left";
-    ctx.fillStyle = S.ink === "gold" ? "#6b5216" : S.ink; ctx.globalAlpha = .85;
-    ctx.fillText(S.sig, x0 + ii + (hasK ? kr * 1.05 : m * .04), y1 - ii - m * .04);
-    ctx.globalAlpha = 1;
+    ctx.fillStyle = murekkep(ctx, S.ink, A, m * .026); ctx.globalAlpha = .85;
+    ctx.save(); ctx.translate(x0 + ii + (hasK ? kr * 1.05 : m * .04), y1 - ii - m * .04); ctx.fillText(S.sig, 0, 0); ctx.restore();
+    ctx.globalAlpha = 1; ctx.shadowColor = "transparent";
   }
+  return liste;
 }
