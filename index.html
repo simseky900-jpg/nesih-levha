@@ -45,8 +45,9 @@
 <p class="hint" style="margin-top:2px">%100, yazının levhaya sığan en büyük hâlidir.</p>
 <label class="l" style="margin-top:14px">Satır düzeni</label>
 <div class="chips" id="duzen" style="margin-top:0" role="group" aria-label="Satır düzeni">
-<button class="chip" data-d="oto">Otomatik</button><button class="chip" data-d="tek">Tek satır</button><button class="chip" data-d="iki">İkiye böl</button><button class="chip" data-d="uc">Üçe böl</button></div>
-<div class="chips" style="margin-top:8px"><button class="chip" id="yaslaBtn" aria-pressed="true">⇔ İki yana yasla (keşide)</button></div>
+<button class="chip" data-d="oto">Otomatik</button><button class="chip" data-d="tek">Tek satır</button><button class="chip" data-d="iki">İkiye böl</button><button class="chip" data-d="uc">Üçe böl</button><button class="chip" data-d="siir">Şiir (beyit / kıta)</button></div>
+<p class="hint" style="margin-top:6px">Şiirde iki mısra yan yana yazılır; kıtaları boş satırla ayırın. Uzun şiirler kendiliğinden sütunlara bölünür.</p>
+<div class="chips" style="margin-top:8px"><button class="chip" id="yaslaBtn" aria-pressed="true">⇔ İki yana yasla (keşide)</button><button class="chip" id="cetvelBtn" aria-pressed="false">☰ Satır cetveli (altın çizgi)</button></div>
 <label class="l" style="margin-top:14px">Sayfa tipi</label>
 <div class="chips" id="sayfa" style="margin-top:0" role="group" aria-label="Sayfa tipi">
 <button class="chip" data-s="duz">Düz levha</button><button class="chip" data-s="semse">Şemseli</button><button class="chip" data-s="kita">Kıt'a (üst satır + koltuk)</button></div>
@@ -86,16 +87,23 @@
 <h2>Ebru ve tezhip</h2>
 <label class="l">Ebru renkleri</label>
 <div class="chips" id="pals" style="margin-top:0"></div>
+<div class="renkler" id="ozelPal" aria-label="Özel ebru renkleri"></div>
+<p class="hint" style="margin-top:4px">İlk kutu zemin rengidir. Bir renge dokunup değiştirin; “+ Renk ekle” her basışta başka bir boya ekler.</p>
 <div class="row" style="margin-top:14px">
 <div><label class="l" for="pat">Ebru deseni</label><select id="pat">
 <option value="battal">Battal</option><option value="tarak">Taraklı</option><option value="gelgit">Gelgit</option>
 <option value="sal">Şal</option><option value="bulbul">Bülbül yuvası</option><option value="hatip">Hatip</option></select></div>
 <div><label class="l" for="frm">Tezhip</label><select id="frm">
 <option value="sade">Altın cetvel</option><option value="bordur">Bordürlü</option>
-<option value="kose">Köşebentli</option><option value="tam" selected>Bordür ve köşebent</option></select></div>
+<option value="kose">Köşebentli</option><option value="tam" selected>Bordür ve köşebent</option><option value="tig">Tığlı murakka (tepelikli)</option></select></div>
 <div><label class="l" for="tz">Tezhip renkleri</label><select id="tz"></select></div>
 <div><label class="l" for="kagit">Kâğıt</label><select id="kagit"></select></div>
 </div>
+<label class="l" style="margin-top:14px">Özel tezhip renkleri</label>
+<div class="renkler" id="ozelTz" aria-label="Özel tezhip renkleri"></div>
+<div class="chips" id="maden" style="margin-top:6px" role="group" aria-label="Maden">
+<button class="chip" data-m="altin">Altın</button><button class="chip" data-m="sim">Gümüş</button></div>
+<p class="hint" style="margin-top:4px">İlk kutu bordür zeminidir, diğerleri çiçek ve tığ uçlarının renkleri. Değiştirince tezhip “Özel”e geçer.</p>
 <label class="l" for="isleme" style="margin-top:14px">Zemin işlemesi (yazının arkasında silik)</label>
 <select id="isleme">
 <option value="yok">Yok</option><option value="halkari">Halkâri (kıvrım dal, hatâyî)</option><option value="bulut">Çin bulutu</option>
@@ -121,6 +129,7 @@
 </section>
 </div>
 </div></main>
+<div class="mini" id="mini" hidden><canvas id="miniCv" width="300" height="400" role="img" aria-label="Levha önizlemesi (büyütmek için dokunun)"></canvas><span><button id="miniUst">▲ Levhaya git</button></span></div>
 
 <footer class="band"><div class="wrap">Ebru her seferinde tarayıcıda yeniden “atılır”; aynı deseni korumak için “Yeni ebru”ya basmayın. Çıktı 1200–1600 piksel genişliğinde PNG’dir. <span id="surum"></span></div></footer>
 <div class="ov" id="ov" role="dialog" aria-label="Levha görseli"><div class="ovIc"><img id="ovImg" alt="Levha"><p id="ovYazi"></p>
