@@ -111,7 +111,12 @@ export const MUREKKEPLER = {
   "Zencar (yeşil)": "#1f5a4a", "Zer (altın)": "altin", "Sim (gümüş)": "sim"
 };
 
-export const SIZES = { dik: [1200, 1600], yatay: [1600, 1200], kare: [1400, 1400] };
+/* Telefon (duvar kâğıdı): bu cihazın ekran oranında; ölçülemezse 19,5:9 */
+const ekranOrani = (() => {
+  try { const a = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height), r = a / b; if (r >= 1.5 && r <= 2.5) return r; } catch (e) {}
+  return 19.5 / 9;
+})();
+export const SIZES = { dik: [1200, 1600], yatay: [1600, 1200], kare: [1400, 1400], telefon: [1170, Math.round(1170 * ekranOrani)] };
 
 export const S = {
   txt: PRESETS[0][2], font: "Amiri", ink: "İs mürekkebi", hrk: true, sig: "", pal: "Lale", pat: "battal", frm: "tam", ori: "dik",
