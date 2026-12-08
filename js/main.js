@@ -41,6 +41,7 @@ $("#txt").value = S.txt; $("#hrk").checked = S.hrk; $("#sig").value = S.sig;
 $("#size").value = S.size; $("#sizeV").textContent = "%" + S.size;
 const durumlar = () => {
   basili("#oris .chip", b => b.dataset.o === S.ori);
+  $("#telefonIpucu").hidden = S.ori !== "telefon";
   basili("#duzen .chip", b => b.dataset.d === S.duzen);
   basili("#sayfa .chip", b => b.dataset.s === S.sayfa);
   $("#yaslaBtn").setAttribute("aria-pressed", String(S.yasla));
@@ -308,7 +309,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v9";
+const SURUM = "v10";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
