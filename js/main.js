@@ -14,7 +14,7 @@ const palChips = () => {
     `<button class="chip" data-p="${k}" aria-pressed="${k === S.pal}"><span class="sw">${PALS[k].slice(1, 5).map(c => `<i style="background:${c}"></i>`).join("")}</span>${k}</button>`).join("");
 };
 palChips();
-$("#txt").value = S.txt; $("#font").value = S.font; $("#ink").value = S.ink; $("#hrk").checked = S.hrk; $("#sig").value = S.sig;
+$("#txt").value = S.txt; $("#font").value = S.font; $("#ink").value = S.ink; $("#hrk").checked = S.hrk; $("#yasla").checked = S.yasla; $("#sig").value = S.sig;
 $("#pat").value = S.pat; $("#frm").value = S.frm; $("#size").value = S.size; $("#sizeV").textContent = "%" + S.size;
 const oriChips = () => document.querySelectorAll("#oris .chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.o === S.ori));
 oriChips();
@@ -43,6 +43,7 @@ for (const [id, k, ev] of [["#font", "font", "change"], ["#ink", "ink", "change"
 $("#oris").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.ori = b.dataset.o; oriChips(); redraw(); });
 $("#size").addEventListener("input", e => { S.size = +e.target.value; $("#sizeV").textContent = "%" + S.size; redraw(); });
 $("#hrk").addEventListener("change", e => { S.hrk = e.target.checked; redraw(); });
+$("#yasla").addEventListener("change", e => { S.yasla = e.target.checked; redraw(); });
 $("#presets").addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return;
   S.txt = PRESETS[b.dataset.i][1]; $("#txt").value = S.txt;
