@@ -1,11 +1,11 @@
 ﻿/* Uygulamayı internetsiz de çalıştırır.
    İnternet varken her dosyayı önce sunucudan alır (en yeni sürüm gelir) ve önbelleği tazeler;
    internet yoksa önbellekteki kopyayı verir. Bir dosya değiştiğinde SURUM'ü ve main.js'teki SURUM'ü artırın. */
-const SURUM = "nesih-levha-v6";
+const SURUM = "nesih-levha-v7";
 const DOSYALAR = [
   "./", "index.html", "manifest.webmanifest",
   "css/style.css", "css/fonts.css",
-  "js/state.js", "js/ebru.js", "js/tezhip.js", "js/yazi.js", "js/ceviri.js", "js/main.js",
+  "js/state.js", "js/ebru.js", "js/tezhip.js", "js/isleme.js", "js/yazi.js", "js/ceviri.js", "js/main.js",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
   "fonts/Amiri-400-arabic.woff2", "fonts/Amiri-400-latin.woff2", "fonts/Amiri-400-latin-ext.woff2",
   "fonts/Amiri-700-latin.woff2", "fonts/Amiri-700-latin-ext.woff2",
