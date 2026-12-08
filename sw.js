@@ -1,6 +1,7 @@
-/* Uygulamayı internetsiz çalıştırır: ilk açılışta tüm dosyaları önbelleğe alır, sonra önbellekten sunar.
-   Bir dosya değiştiğinde SURUM'ü artırın; eski önbellek silinir. */
-const SURUM = "nesih-levha-v3";
+/* Uygulamayı internetsiz de çalıştırır.
+   İnternet varken her dosyayı önce sunucudan alır (en yeni sürüm gelir) ve önbelleği tazeler;
+   internet yoksa önbellekteki kopyayı verir. Bir dosya değiştiğinde SURUM'ü ve main.js'teki SURUM'ü artırın. */
+const SURUM = "nesih-levha-v4";
 const DOSYALAR = [
   "./", "index.html", "manifest.webmanifest",
   "css/style.css", "css/fonts.css",
@@ -14,7 +15,10 @@ const DOSYALAR = [
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(SURUM).then(c => c.addAll(DOSYALAR)).then(() => self.skipWaiting()));
+  // cache:"reload": tarayıcının HTTP önbelleğindeki eski kopyaları değil, sunucudakini al
+  e.waitUntil(caches.open(SURUM)
+    .then(c => c.addAll(DOSYALAR.map(u => new Request(u, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {
@@ -26,8 +30,14 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
+  const yaziTipi = req.url.endsWith(".woff2") || req.url.endsWith(".png");
+  // yazı tipleri ve ikonlar değişmez: önbellekten; diğerleri: önce ağ, yoksa önbellek
+  if (yaziTipi) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
+    return;
+  }
+  e.respondWith(fetch(req, { cache: "no-cache" }).then(res => {
     if (res.ok) { const kopya = res.clone(); caches.open(SURUM).then(c => c.put(req, kopya)); }
     return res;
-  }).catch(() => caches.match("index.html"))));
+  }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match("index.html"))));
 });
