@@ -43,13 +43,23 @@
 <label class="l" for="size" style="margin-top:16px">Yazı boyutu: <b id="sizeV"></b></label>
 <input type="range" id="size" min="30" max="100" step="1" style="width:100%;min-height:44px;accent-color:var(--lapis)">
 <p class="hint" style="margin-top:2px">%100, yazının levhaya sığan en büyük hâlidir.</p>
+<label class="l" style="margin-top:14px">Satır düzeni</label>
+<div class="chips" id="duzen" style="margin-top:0" role="group" aria-label="Satır düzeni">
+<button class="chip" data-d="oto">Otomatik</button><button class="chip" data-d="tek">Tek satır</button><button class="chip" data-d="iki">İkiye böl</button><button class="chip" data-d="uc">Üçe böl</button></div>
+<div class="chips" style="margin-top:8px"><button class="chip" id="yaslaBtn" aria-pressed="true">⇔ İki yana yasla (keşide)</button></div>
+<label class="l" style="margin-top:14px">Sayfa tipi</label>
+<div class="chips" id="sayfa" style="margin-top:0" role="group" aria-label="Sayfa tipi">
+<button class="chip" data-s="duz">Düz levha</button><button class="chip" data-s="semse">Şemseli</button><button class="chip" data-s="kita">Kıt'a (üst satır + koltuk)</button></div>
 </section>
 
 <section class="box">
 <h2>Metin</h2>
 <label class="l" for="txt">Arap harfli metin (her satır levhada ayrı satır olur)</label>
 <textarea id="txt" dir="rtl" lang="ar" spellcheck="false"></textarea>
+<label class="l" style="margin-top:12px">Hazır metinler</label>
+<div class="chips" id="kats" style="margin-top:0" role="group" aria-label="Metin türü"></div>
 <div class="chips" id="presets"></div>
+<p class="hint" id="kaynak"></p>
 <div id="tr" style="margin-top:16px">
 <label class="l" for="lat">Latin harfli Türkçe metni Osmanlıcaya çevir</label>
 <textarea id="lat" rows="2" placeholder="Örn. Sabreden derviş muradına ermiş"></textarea>
@@ -65,12 +75,9 @@
 <option value="Amiri">Amiri (klasik nesih)</option>
 <option value="Scheherazade New">Scheherazade (geniş)</option>
 <option value="Noto Naskh Arabic">Noto Naskh (sade)</option></select></div>
-<div><label class="l" for="ink">Mürekkep</label><select id="ink">
-<option value="#141210">İs mürekkebi</option><option value="#1b2a5c">Lacivert</option>
-<option value="#6e1423">Lal (bordo)</option><option value="gold">Zer (altın)</option></select></div>
+<div><label class="l" for="ink">Mürekkep</label><select id="ink"></select></div>
 </div>
 <label class="tog"><input type="checkbox" id="hrk" checked> Harekeleri göster</label>
-<label class="tog"><input type="checkbox" id="yasla" checked> Satırları iki yana yasla (keşide ile)</label>
 <label class="l" for="sig">Ketebe / imza (isteğe bağlı, levhanın sol altına)</label>
 <input type="text" id="sig" dir="auto" placeholder="Örn. كتبه الفقير ١٤٤٨">
 </section>
@@ -81,16 +88,42 @@
 <div class="chips" id="pals" style="margin-top:0"></div>
 <div class="row" style="margin-top:14px">
 <div><label class="l" for="pat">Ebru deseni</label><select id="pat">
-<option value="battal">Battal</option><option value="tarak">Taraklı</option><option value="gelgit">Gelgit</option></select></div>
+<option value="battal">Battal</option><option value="tarak">Taraklı</option><option value="gelgit">Gelgit</option>
+<option value="sal">Şal</option><option value="bulbul">Bülbül yuvası</option><option value="hatip">Hatip</option></select></div>
 <div><label class="l" for="frm">Tezhip</label><select id="frm">
 <option value="sade">Altın cetvel</option><option value="bordur">Bordürlü</option>
 <option value="kose">Köşebentli</option><option value="tam" selected>Bordür ve köşebent</option></select></div>
+<div><label class="l" for="tz">Tezhip renkleri</label><select id="tz"></select></div>
+<div><label class="l" for="kagit">Kâğıt</label><select id="kagit"></select></div>
+</div>
+<label class="l" for="isleme" style="margin-top:14px">Zemin işlemesi (yazının arkasında silik)</label>
+<select id="isleme">
+<option value="yok">Yok</option><option value="halkari">Halkâri (kıvrım dal, hatâyî)</option><option value="bulut">Çin bulutu</option>
+<option value="semse">Şemse ve rûmî</option><option value="geometrik">Geometrik (yıldız)</option></select>
+</section>
+
+<section class="box">
+<h2>Kelime ince ayarı</h2>
+<p class="hint" style="margin-top:0">Bir kelime seçin; boyunu, yerini, eğimini ve rengini ayrı ayarlayın.</p>
+<div class="chips" id="kelimeler" dir="rtl"></div>
+<div id="kAyar" hidden>
+<label class="l" for="kBoy" style="margin-top:12px">Boy: <b id="kBoyV"></b></label>
+<input type="range" id="kBoy" min="50" max="160" step="1" class="rng">
+<label class="l" for="kDy">Yukarı / aşağı: <b id="kDyV"></b></label>
+<input type="range" id="kDy" min="-50" max="50" step="1" class="rng">
+<label class="l" for="kDx">Sağa / sola: <b id="kDxV"></b></label>
+<input type="range" id="kDx" min="-50" max="50" step="1" class="rng">
+<label class="l" for="kDon">Döndür: <b id="kDonV"></b></label>
+<input type="range" id="kDon" min="-20" max="20" step="1" class="rng">
+<label class="l" for="kRenk">Renk</label><select id="kRenk"></select>
+<div class="acts" style="margin-top:10px"><button class="btn alt" id="kSifirla">Bu kelimeyi sıfırla</button><button class="btn alt" id="kHepsi">Hepsini sıfırla</button></div>
 </div>
 </section>
 </div>
 </div></main>
 
 <footer class="band"><div class="wrap">Ebru her seferinde tarayıcıda yeniden “atılır”; aynı deseni korumak için “Yeni ebru”ya basmayın. Çıktı 1200–1600 piksel genişliğinde PNG’dir. <span id="surum"></span></div></footer>
-<div class="ov" id="ov" role="dialog" aria-label="Levha görseli"><div><img id="ovImg" alt="Levha"><p>Kaydetmek için görsele uzun basın ya da sağ tıklayın. Kapatmak için dokunun.</p></div></div>
+<div class="ov" id="ov" role="dialog" aria-label="Levha görseli"><div class="ovIc"><img id="ovImg" alt="Levha"><p id="ovYazi"></p>
+<div class="ovBtn"><button class="btn" id="ovPaylas">Paylaş / Fotoğraflara kaydet</button><button class="btn alt" id="ovIndir">Dosya olarak indir</button><button class="btn alt" id="ovKapat">Kapat</button></div></div></div>
 </body>
 </html>
