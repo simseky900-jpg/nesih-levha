@@ -81,14 +81,18 @@ export const PALS = {
   Gece:   ["#1a2142", "#3b4f8f", "#c9a24a", "#e8dcc0", "#5a2e5e"]
 };
 
-/* Tezhip renkleri: bordür/köşebent zemini ve maden (altın ya da gümüş) */
+/* "Renk ekle" ile sırayla önerilen klasik boyalar (ebru boyaları ve tezhip renkleri) */
+export const BOYALAR = ["#b3263a", "#e3a83f", "#1d4e89", "#2d5e3e", "#7a1e2c", "#5fa8d3", "#8a5a2b", "#d77a8f",
+  "#1f8a8a", "#c9a24a", "#5a2e5e", "#e8dcc0", "#a3321f", "#6b8f71", "#0e2a47", "#f2d79a", "#3e2a1a", "#9cc3a1"];
+
+/* Tezhip renkleri: bordür/köşebent zemini, maden (altın ya da gümüş) ve çiçeklerdeki vurgu renkleri */
 export const TEZHIPLER = {
-  "Lâcivert-altın": { zemin: "#14275a", maden: "altin" },
-  "Lâl-altın":      { zemin: "#5e1420", maden: "altin" },
-  "Zümrüt-altın":   { zemin: "#123f30", maden: "altin" },
-  "Firuze-altın":   { zemin: "#0f5560", maden: "altin" },
-  "Siyah-altın":    { zemin: "#15130f", maden: "altin" },
-  "Lâcivert-gümüş": { zemin: "#14275a", maden: "sim" }
+  "Lâcivert-altın": { zemin: "#14275a", maden: "altin", renkler: ["#b3262c", "#f4efe2", "#3f7fbf"] },
+  "Lâl-altın":      { zemin: "#5e1420", maden: "altin", renkler: ["#1d4e89", "#f4efe2", "#2d6e4e"] },
+  "Zümrüt-altın":   { zemin: "#123f30", maden: "altin", renkler: ["#b3262c", "#f4efe2", "#e3a83f"] },
+  "Firuze-altın":   { zemin: "#0f5560", maden: "altin", renkler: ["#b3262c", "#f4efe2", "#14275a"] },
+  "Siyah-altın":    { zemin: "#15130f", maden: "altin", renkler: ["#b3262c", "#1d4e89", "#f4efe2"] },
+  "Lâcivert-gümüş": { zemin: "#14275a", maden: "sim", renkler: ["#b3262c", "#e8ebee"] }
 };
 
 /* Kâğıt renkleri: [orta, kenar] */
@@ -112,9 +116,17 @@ export const SIZES = { dik: [1200, 1600], yatay: [1600, 1200], kare: [1400, 1400
 export const S = {
   txt: PRESETS[0][2], font: "Amiri", ink: "İs mürekkebi", hrk: true, sig: "", pal: "Lale", pat: "battal", frm: "tam", ori: "dik",
   seed: 7, size: 100, yasla: true, duzen: "oto", tz: "Lâcivert-altın", kagit: "Aharlı krem", isleme: "yok", sayfa: "duz",
-  kat: "Dualar", kelime: {}
+  kat: "Dualar", kelime: {}, cetvel: false,
+  ozelPal: ["#f1e6d0", "#b3263a", "#1d4e89", "#e3a83f"],
+  ozelTz: { zemin: "#14275a", maden: "altin", renkler: ["#b3262c", "#f4efe2"] }
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem("nesihLevha") || "{}")); } catch (e) {}
+// özel renkler: bozuk kayıt gelirse varsayılana dön
+const renkMi = c => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
+if (!Array.isArray(S.ozelPal) || S.ozelPal.length < 2 || !S.ozelPal.every(renkMi)) S.ozelPal = ["#f1e6d0", "#b3263a", "#1d4e89", "#e3a83f"];
+if (!S.ozelTz || !renkMi(S.ozelTz.zemin) || !Array.isArray(S.ozelTz.renkler)) S.ozelTz = { zemin: "#14275a", maden: "altin", renkler: ["#b3262c", "#f4efe2"] };
+PALS["Özel"] = S.ozelPal;
+TEZHIPLER["Özel"] = S.ozelTz;
 // eski sürümlerden kalan değerleri yeni adlara çevir
 const ESKI_MUREKKEP = { "#141210": "İs mürekkebi", "#1b2a5c": "Lâciverd", "#6e1423": "Lâl (bordo)", gold: "Zer (altın)" };
 if (ESKI_MUREKKEP[S.ink]) S.ink = ESKI_MUREKKEP[S.ink];
