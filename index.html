@@ -2,11 +2,12 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nesih Levha Atölyesi</title>
 <meta name="claude:search" content="Nesih hattıyla hat levhası hazırlama aracı. Arap harfli ya da Osmanlıca bir metin yazılır veya hazır dualardan biri seçilir; araç onu ebru pervazlı, tezhipli, aharlı kâğıt üzerinde bir levhaya dizer. Ebru renkleri, desen, tezhip çerçevesi, yazı tipi ve mürekkep rengi değiştirilebilir, levha PNG olarak kaydedilir. Hat sanatı, levha, ebru, tezhip, Osmanlıca yazı aracı.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#14275a">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1020" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,131 +19,163 @@
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
-<header class="band"><div class="wrap">
+<main class="work">
+<header class="bas">
 <h1>Nesih Levha Atölyesi</h1>
 <p class="sub">Metni yazın ya da hazır bir ibare seçin; levha ebru pervazı, altın cetveli ve tezhibiyle aharlı kâğıda nesih hattıyla dizilsin.</p>
-</div></header>
+</header>
 
-<main class="band" style="padding-top:16px"><div class="wrap work">
 <section class="stage" aria-label="Levha önizlemesi">
-<canvas id="cv" width="1200" height="1600" role="img" aria-label="Hat levhası"></canvas>
-<div class="status" id="st">Levha hazırlanıyor…</div>
-<div class="acts" style="margin-top:6px">
-<button class="btn" id="dl">PNG olarak kaydet</button>
-<button class="btn alt" id="open">Görseli tam boy aç</button>
-<button class="btn alt" id="newEbru">Yeni ebru</button>
+<div class="paspartu"><canvas id="cv" width="1200" height="1600" role="img" aria-label="Hat levhası. Tam boy açmak için dokunun."></canvas></div>
+<div class="status" id="st" role="status">Levha hazırlanıyor…</div>
+<div class="bar" role="toolbar" aria-label="Levha işlemleri">
+<button class="btn plain" id="newEbru">Yeni ebru</button>
+<button class="btn tinted" id="open">Tam boy</button>
+<button class="btn prominent" id="dl">Kaydet</button>
 </div>
 </section>
 
 <div class="ctl">
-<section class="box">
-<h2>Levha</h2>
-<label class="l">Biçim</label>
-<div class="chips" id="oris" style="margin-top:0" role="group" aria-label="Levha biçimi">
-<button class="chip" data-o="dik">▯ Dikey</button><button class="chip" data-o="yatay">▭ Yatay</button><button class="chip" data-o="kare">□ Kare</button><button class="chip" data-o="telefon">📱 Telefon (duvar kâğıdı)</button></div>
-<p class="hint" id="telefonIpucu" hidden>Bu telefonun ekran oranında hazırlanır. Yazı, kilit ekranındaki saatin ve alttaki düğmelerin altında kalmasın diye ortaya yerleşir. Kaydettikten sonra Fotoğraflar’dan “Duvar kâğıdı olarak kullan”ı seçin.</p>
-<label class="l" for="size" style="margin-top:16px">Yazı boyutu: <b id="sizeV"></b></label>
-<input type="range" id="size" min="30" max="100" step="1" style="width:100%;min-height:44px;accent-color:var(--lapis)">
-<p class="hint" style="margin-top:2px">%100, yazının levhaya sığan en büyük hâlidir.</p>
-<label class="l" style="margin-top:14px">Satır düzeni</label>
-<div class="chips" id="duzen" style="margin-top:0" role="group" aria-label="Satır düzeni">
-<button class="chip" data-d="oto">Otomatik</button><button class="chip" data-d="tek">Tek satır</button><button class="chip" data-d="iki">İkiye böl</button><button class="chip" data-d="uc">Üçe böl</button><button class="chip" data-d="siir">Şiir (beyit / kıta)</button></div>
-<p class="hint" style="margin-top:6px">Şiirde iki mısra yan yana yazılır; kıtaları boş satırla ayırın. Uzun şiirler kendiliğinden sütunlara bölünür.</p>
-<div class="chips" style="margin-top:8px"><button class="chip" id="yaslaBtn" aria-pressed="true">⇔ İki yana yasla (keşide)</button><button class="chip" id="cetvelBtn" aria-pressed="false">☰ Satır cetveli (altın çizgi)</button></div>
-<label class="l" style="margin-top:14px">Sayfa tipi</label>
-<div class="chips" id="sayfa" style="margin-top:0" role="group" aria-label="Sayfa tipi">
-<button class="chip" data-s="duz">Düz levha</button><button class="chip" data-s="semse">Şemseli</button><button class="chip" data-s="kita">Kıt'a (üst satır + koltuk)</button></div>
-</section>
+<div class="seg sekmeler" id="sekmeler" role="tablist" aria-label="Ayar bölümleri">
+<button role="tab" id="t-metin" aria-controls="p-metin" aria-selected="true">Metin</button>
+<button role="tab" id="t-levha" aria-controls="p-levha" aria-selected="false" tabindex="-1">Levha</button>
+<button role="tab" id="t-hat" aria-controls="p-hat" aria-selected="false" tabindex="-1">Hat</button>
+<button role="tab" id="t-sus" aria-controls="p-sus" aria-selected="false" tabindex="-1">Süsleme</button>
+<button role="tab" id="t-kelime" aria-controls="p-kelime" aria-selected="false" tabindex="-1">Kelime</button>
+</div>
 
-<section class="box">
-<h2>Metin</h2>
-<label class="l" for="txt">Arap harfli metin (her satır levhada ayrı satır olur)</label>
-<textarea id="txt" dir="rtl" lang="ar" spellcheck="false"></textarea>
-<label class="l" style="margin-top:12px">Hazır metinler</label>
-<div class="chips" id="kats" style="margin-top:0" role="group" aria-label="Metin türü"></div>
+<!-- METİN -->
+<section class="panel" id="p-metin" role="tabpanel" aria-labelledby="t-metin">
+<h2 class="baslik"><label for="txt">Arap harfli metin</label></h2>
+<div class="kart"><textarea id="txt" dir="rtl" lang="ar" spellcheck="false"></textarea></div>
+<p class="dip">Her satır levhada ayrı bir satır olur.</p>
+
+<h2 class="baslik">Hazır metinler</h2>
+<div class="seg" id="kats" role="group" aria-label="Metin türü"></div>
 <div class="chips" id="presets"></div>
-<p class="hint" id="kaynak"></p>
-<div id="tr" style="margin-top:16px">
-<label class="l" for="lat">Latin harfli Türkçe metni Osmanlıcaya çevir</label>
-<textarea id="lat" rows="2" placeholder="Örn. Sabreden derviş muradına ermiş"></textarea>
-<div class="acts" style="margin-top:10px"><button class="btn alt" id="trBtn">Osmanlıcaya çevir</button></div>
-<p class="hint" id="trSt">Çeviri hazırlanıyor…</p>
+<p class="dip" id="kaynak"></p>
+
+<div id="tr">
+<h2 class="baslik"><label for="lat">Latin harfli Türkçeden Osmanlıcaya</label></h2>
+<div class="kart"><textarea id="lat" rows="2" placeholder="Örn. Sabreden derviş muradına ermiş"></textarea></div>
+<div class="acts"><button class="btn tinted" id="trBtn">Osmanlıcaya çevir</button></div>
+<p class="dip" id="trSt">Çeviri hazırlanıyor…</p>
 </div>
 </section>
 
-<section class="box">
-<h2>Hat</h2>
-<div class="row">
-<div><label class="l" for="font">Yazı tipi</label><select id="font">
+<!-- LEVHA -->
+<section class="panel" id="p-levha" role="tabpanel" aria-labelledby="t-levha" hidden>
+<h2 class="baslik">Biçim</h2>
+<div class="seg" id="oris" role="group" aria-label="Levha biçimi">
+<button class="chip" data-o="dik">Dikey</button><button class="chip" data-o="yatay">Yatay</button><button class="chip" data-o="kare">Kare</button><button class="chip" data-o="telefon">Telefon</button></div>
+<p class="dip" id="telefonIpucu" hidden>Bu telefonun ekran oranında hazırlanır. Yazı, kilit ekranındaki saatin ve alttaki düğmelerin altında kalmasın diye ortaya yerleşir. Kaydettikten sonra Fotoğraflar’dan “Duvar kâğıdı olarak kullan”ı seçin.</p>
+
+<div class="kart">
+<div class="satir dikey"><label for="size">Yazı boyutu <b id="sizeV"></b></label>
+<input type="range" id="size" min="30" max="100" step="1"></div>
+</div>
+<p class="dip">%100, yazının levhaya sığan en büyük hâlidir.</p>
+
+<h2 class="baslik">Satır düzeni</h2>
+<div class="seg" id="duzen" role="group" aria-label="Satır düzeni">
+<button class="chip" data-d="oto">Otomatik</button><button class="chip" data-d="tek">Tek</button><button class="chip" data-d="iki">İki</button><button class="chip" data-d="uc">Üç</button><button class="chip" data-d="siir">Şiir</button></div>
+<p class="dip">Şiirde iki mısra yan yana yazılır; kıtaları boş satırla ayırın. Uzun şiirler kendiliğinden sütunlara bölünür.</p>
+
+<div class="kart liste">
+<button class="satir" id="yaslaBtn" aria-pressed="true"><span>İki yana yasla <small>keşide</small></span><span class="anahtar" aria-hidden="true"></span></button>
+<button class="satir" id="cetvelBtn" aria-pressed="false"><span>Satır cetveli <small>altın çizgi</small></span><span class="anahtar" aria-hidden="true"></span></button>
+</div>
+
+<h2 class="baslik">Sayfa tipi</h2>
+<div class="seg" id="sayfa" role="group" aria-label="Sayfa tipi">
+<button class="chip" data-s="duz">Düz</button><button class="chip" data-s="semse">Şemseli</button><button class="chip" data-s="kita">Kıt'a</button></div>
+<p class="dip">Kıt'a: üstte bir satır, altta iki koltuk.</p>
+</section>
+
+<!-- HAT -->
+<section class="panel" id="p-hat" role="tabpanel" aria-labelledby="t-hat" hidden>
+<div class="kart liste">
+<label class="satir secim" for="font"><span>Yazı tipi</span><select id="font">
 <option value="Amiri">Amiri (klasik nesih)</option>
 <option value="Scheherazade New">Scheherazade (geniş)</option>
-<option value="Noto Naskh Arabic">Noto Naskh (sade)</option><option value="Katibeh">Sülüs etkili başlık (Katibeh)</option><option value="Reem Kufi">Kûfî (Reem Kufi)</option><option value="Aref Ruqaa">Rık'a (Aref Ruqaa)</option><option value="Noto Nastaliq Urdu">Ta'lik (Nesta'lik)</option></select></div>
-
+<option value="Noto Naskh Arabic">Noto Naskh (sade)</option><option value="Katibeh">Sülüs etkili başlık (Katibeh)</option><option value="Reem Kufi">Kûfî (Reem Kufi)</option><option value="Aref Ruqaa">Rık'a (Aref Ruqaa)</option><option value="Noto Nastaliq Urdu">Ta'lik (Nesta'lik)</option></select></label>
+<label class="satir"><span>Harekeler</span><input type="checkbox" id="hrk" class="gizli" checked><span class="anahtar" aria-hidden="true"></span></label>
 </div>
-<label class="l" style="margin-top:12px">Mürekkep</label>
-<div class="chips" id="inkler" style="margin-top:0" role="group" aria-label="Mürekkep"></div>
 
-<label class="tog"><input type="checkbox" id="hrk" checked> Harekeleri göster</label>
-<label class="l" for="sig">Ketebe / imza (isteğe bağlı, levhanın sol altına)</label>
-<input type="text" id="sig" dir="auto" placeholder="Örn. كتبه الفقير ١٤٤٨">
+<h2 class="baslik">Mürekkep</h2>
+<div class="chips" id="inkler" role="group" aria-label="Mürekkep"></div>
+
+<h2 class="baslik"><label for="sig">Ketebe / imza</label></h2>
+<div class="kart"><input type="text" id="sig" dir="auto" placeholder="Örn. كتبه الفقير ١٤٤٨"></div>
+<p class="dip">İsteğe bağlı; levhanın sol altına yazılır.</p>
 </section>
 
-<section class="box">
-<h2>Ebru ve tezhip</h2>
-<label class="l">Levhada neler olsun? (dokunarak ekleyip çıkarın)</label>
-<div class="chips" id="parca" style="margin-top:0" role="group" aria-label="Levha parçaları">
-<button class="chip" data-k="ebru">Ebru</button><button class="chip" data-k="altin">Altın cetvel</button><button class="chip" data-k="bordur">Bordür</button><button class="chip" data-k="kose">Köşebent</button><button class="chip" data-k="tig">Tığ ve tepelik</button><button class="chip" data-k="varak">Altın varak süs</button></div>
-<label class="l" style="margin-top:12px">Tığ ve tepelik deseni</label>
-<div class="chips" id="tigTur" style="margin-top:0" role="group" aria-label="Tığ ve tepelik deseni">
-<button class="chip" data-t="klasik">Klasik (sivri kemer)</button><button class="chip" data-t="gonca">Goncalı (soğan kubbe)</button><button class="chip" data-t="inci">İnci dizili (basamaklı)</button><button class="chip" data-t="yelpaze">Yelpaze (üç dilimli taç)</button></div>
-<label class="l" style="margin-top:14px">Ebru renkleri</label>
-<div class="chips" id="pals" style="margin-top:0"></div>
-<div class="renkler" id="ozelPal" aria-label="Özel ebru renkleri"></div>
-<p class="hint" style="margin-top:4px">İlk kutu zemin rengidir. Bir renge dokunup değiştirin; “+ Renk ekle” her basışta başka bir boya ekler.</p>
-<div class="row" style="margin-top:14px">
-<div><label class="l" for="pat">Ebru deseni</label><select id="pat">
-<option value="battal">Battal</option><option value="tarak">Taraklı</option><option value="gelgit">Gelgit</option>
-<option value="sal">Şal</option><option value="bulbul">Bülbül yuvası</option><option value="hatip">Hatip</option></select></div>
-
-<div><label class="l" for="kagit">Kâğıt</label><select id="kagit"></select></div>
+<!-- SÜSLEME -->
+<section class="panel" id="p-sus" role="tabpanel" aria-labelledby="t-sus" hidden>
+<h2 class="baslik">Levhada neler olsun?</h2>
+<div class="kart liste" id="parca" role="group" aria-label="Levha parçaları">
+<button class="satir chip" data-k="ebru"><span>Ebru pervaz</span><span class="anahtar" aria-hidden="true"></span></button>
+<button class="satir chip" data-k="altin"><span>Altın cetvel</span><span class="anahtar" aria-hidden="true"></span></button>
+<button class="satir chip" data-k="bordur"><span>Bordür</span><span class="anahtar" aria-hidden="true"></span></button>
+<button class="satir chip" data-k="kose"><span>Köşebent</span><span class="anahtar" aria-hidden="true"></span></button>
+<button class="satir chip" data-k="tig"><span>Tığ ve tepelik</span><span class="anahtar" aria-hidden="true"></span></button>
+<button class="satir chip" data-k="varak"><span>Altın varak süs</span><span class="anahtar" aria-hidden="true"></span></button>
 </div>
-<label class="l" style="margin-top:14px">Tezhip renkleri</label>
-<div class="chips" id="tezhipler" style="margin-top:0" role="group" aria-label="Tezhip renkleri"></div>
-<label class="l" style="margin-top:14px">Özel tezhip renkleri</label>
-<div class="renkler" id="ozelTz" aria-label="Özel tezhip renkleri"></div>
-<div class="chips" id="maden" style="margin-top:6px" role="group" aria-label="Maden">
-<button class="chip" data-m="altin">Altın</button><button class="chip" data-m="sim">Gümüş</button></div>
-<p class="hint" style="margin-top:4px">İlk kutu bordür zeminidir, diğerleri çiçek ve tığ uçlarının renkleri. Değiştirince tezhip “Özel”e geçer.</p>
-<label class="l" for="isleme" style="margin-top:14px">Zemin işlemesi (yazının arkasında silik)</label>
-<select id="isleme">
+
+<h2 class="baslik">Tığ ve tepelik deseni</h2>
+<div class="seg" id="tigTur" role="group" aria-label="Tığ ve tepelik deseni">
+<button class="chip" data-t="klasik" title="Sivri kemer">Klasik</button><button class="chip" data-t="gonca" title="Soğan kubbe">Goncalı</button><button class="chip" data-t="inci" title="Basamaklı">İnci</button><button class="chip" data-t="yelpaze" title="Üç dilimli taç">Yelpaze</button></div>
+<p class="dip">Klasik: sivri kemer · Goncalı: soğan kubbe · İnci: basamaklı · Yelpaze: üç dilimli taç.</p>
+
+<h2 class="baslik">Ebru</h2>
+<div class="kart liste">
+<label class="satir secim" for="pat"><span>Desen</span><select id="pat">
+<option value="battal">Battal</option><option value="tarak">Taraklı</option><option value="gelgit">Gelgit</option>
+<option value="sal">Şal</option><option value="bulbul">Bülbül yuvası</option><option value="hatip">Hatip</option></select></label>
+<label class="satir secim" for="kagit"><span>Kâğıt</span><select id="kagit"></select></label>
+<label class="satir secim" for="isleme"><span>Zemin işlemesi</span><select id="isleme">
 <option value="yok">Yok</option><option value="halkari">Halkâri (kıvrım dal, hatâyî)</option><option value="bulut">Çin bulutu</option>
 <option value="semse">Şemse ve rûmî</option><option value="geometrik">Geometrik (yıldız)</option>
-<option value="kufi">Murabba kûfî dokusu</option><option value="yazi">Yazı dokusu (Hû, Allah)</option><option value="zencerek">Zencerek (halka zinciri)</option><option value="cintemani">Çintemani</option></select>
+<option value="kufi">Murabba kûfî dokusu</option><option value="yazi">Yazı dokusu (Hû, Allah)</option><option value="zencerek">Zencerek (halka zinciri)</option><option value="cintemani">Çintemani</option></select></label>
+</div>
+<p class="dip">Zemin işlemesi yazının arkasında silik durur.</p>
+
+<h2 class="baslik">Ebru renkleri</h2>
+<div class="chips" id="pals"></div>
+<div class="renkler" id="ozelPal" aria-label="Özel ebru renkleri"></div>
+<p class="dip">İlk kutu zemin rengidir. Bir renge dokunup değiştirin; “+ Renk ekle” her basışta başka bir boya ekler.</p>
+
+<h2 class="baslik">Tezhip renkleri</h2>
+<div class="chips" id="tezhipler" role="group" aria-label="Tezhip renkleri"></div>
+<div class="renkler" id="ozelTz" aria-label="Özel tezhip renkleri"></div>
+<div class="seg" id="maden" role="group" aria-label="Maden">
+<button class="chip" data-m="altin">Altın</button><button class="chip" data-m="sim">Gümüş</button></div>
+<p class="dip">İlk kutu bordür zeminidir, diğerleri çiçek ve tığ uçlarının renkleri. Değiştirince tezhip “Özel”e geçer.</p>
 </section>
 
-<section class="box">
-<h2>Kelime ince ayarı</h2>
-<p class="hint" style="margin-top:0">Bir kelime seçin; boyunu, yerini, eğimini ve rengini ayrı ayarlayın.</p>
+<!-- KELİME -->
+<section class="panel" id="p-kelime" role="tabpanel" aria-labelledby="t-kelime" hidden>
+<p class="dip ust">Bir kelime seçin; boyunu, yerini, eğimini ve rengini ayrı ayarlayın.</p>
 <div class="chips" id="kelimeler" dir="rtl"></div>
 <div id="kAyar" hidden>
-<label class="l" for="kBoy" style="margin-top:12px">Boy: <b id="kBoyV"></b></label>
-<input type="range" id="kBoy" min="50" max="160" step="1" class="rng">
-<label class="l" for="kDy">Yukarı / aşağı: <b id="kDyV"></b></label>
-<input type="range" id="kDy" min="-50" max="50" step="1" class="rng">
-<label class="l" for="kDx">Sağa / sola: <b id="kDxV"></b></label>
-<input type="range" id="kDx" min="-50" max="50" step="1" class="rng">
-<label class="l" for="kDon">Döndür: <b id="kDonV"></b></label>
-<input type="range" id="kDon" min="-20" max="20" step="1" class="rng">
-<label class="l" for="kRenk">Renk</label><select id="kRenk"></select>
-<div class="acts" style="margin-top:10px"><button class="btn alt" id="kSifirla">Bu kelimeyi sıfırla</button><button class="btn alt" id="kHepsi">Hepsini sıfırla</button></div>
+<div class="kart liste">
+<div class="satir dikey"><label for="kBoy">Boy <b id="kBoyV"></b></label><input type="range" id="kBoy" min="50" max="160" step="1"></div>
+<div class="satir dikey"><label for="kDy">Yukarı / aşağı <b id="kDyV"></b></label><input type="range" id="kDy" min="-50" max="50" step="1"></div>
+<div class="satir dikey"><label for="kDx">Sağa / sola <b id="kDxV"></b></label><input type="range" id="kDx" min="-50" max="50" step="1"></div>
+<div class="satir dikey"><label for="kDon">Döndür <b id="kDonV"></b></label><input type="range" id="kDon" min="-20" max="20" step="1"></div>
+<label class="satir secim" for="kRenk"><span>Renk</span><select id="kRenk"></select></label>
+</div>
+<div class="acts"><button class="btn tinted" id="kSifirla">Bu kelimeyi sıfırla</button><button class="btn plain" id="kHepsi">Hepsini sıfırla</button></div>
 </div>
 </section>
 </div>
-</div></main>
-<div class="mini" id="mini" hidden><canvas id="miniCv" width="300" height="400" role="img" aria-label="Levha önizlemesi (büyütmek için dokunun)"></canvas><span><button id="miniUst">▲ Levhaya git</button></span></div>
+</main>
 
-<footer class="band"><div class="wrap">Ebru her seferinde tarayıcıda yeniden “atılır”; aynı deseni korumak için “Yeni ebru”ya basmayın. Çıktı 1200–1600 piksel genişliğinde PNG’dir. <span id="surum"></span></div></footer>
-<div class="ov" id="ov" role="dialog" aria-label="Levha görseli"><div class="ovIc"><img id="ovImg" alt="Levha"><p id="ovYazi"></p>
-<div class="ovBtn"><button class="btn" id="ovPaylas">Paylaş / Fotoğraflara kaydet</button><button class="btn alt" id="ovIndir">Dosya olarak indir</button><button class="btn alt" id="ovKapat">Kapat</button></div></div></div>
+<div class="mini" id="mini" hidden><canvas id="miniCv" width="300" height="400" role="img" aria-label="Levha önizlemesi (büyütmek için dokunun)"></canvas><span><button id="miniUst">Levhaya git</button></span></div>
+
+<footer class="alt">Ebru her seferinde tarayıcıda yeniden “atılır”; aynı deseni korumak için “Yeni ebru”ya basmayın. Kaydedilen PNG, önizlemenin iki katı çözünürlüktedir. <span id="surum"></span></footer>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Levha görseli"><div class="ovIc"><img id="ovImg" alt="Levha"><p id="ovYazi"></p>
+<div class="ovBtn"><button class="btn prominent" id="ovPaylas">Paylaş / Fotoğraflara kaydet</button><button class="btn tinted" id="ovIndir">Dosya olarak indir</button><button class="btn plain" id="ovKapat">Kapat</button></div></div></div>
 </body>
 </html>
