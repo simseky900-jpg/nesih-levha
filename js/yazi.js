@@ -397,12 +397,18 @@ function siirCiz(ctx, S, A, kutu, kitalar, LH, liste) {
 }
 
 /* Metni sayfa kutularına çizer; çizilen kelimelerin sırasını döndürür (kelime ince ayarı listesi için). */
-export async function drawText(ctx, S, A, kutular, ek) {
+/* Yazı tipleri çizime başlamadan yüklenir: çizim yarıda beklerse araya giren yeni çizimin üstüne yazar */
+export async function yaziFontlari(S, ek) {
   await document.fonts.load(`64px ${yaziTipi(S)}`, "بسم الله");
   if (ek) {
-    // Kur'an ya da hadis: harekeler hep yazılır; meal düzenine göre
     await document.fonts.load(MEAL_YAZI(32), "ĞğİıŞş");
     await document.fonts.load(`32px "Amiri"`, "٠١٢٣٤٥٦٧٨٩");
+  }
+}
+/* bekleme yapmaz: baştan sona bir seferde çizer */
+export function drawText(ctx, S, A, kutular, ek) {
+  if (ek) {
+    // Kur'an ya da hadis: harekeler hep yazılır; meal düzenine göre
     const LH = 1.75 * (S.font === "Noto Nastaliq Urdu" ? 1.45 : 1), liste = [];
     ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     if (ek.duzen === "ayet") ayetAyetCiz(ctx, S, A, kutular[0], ek, LH, liste);
