@@ -105,8 +105,8 @@ body:not([data-mod=mesaj][data-gorunum=kart]) .sus-kart{display:none!important}
 .dip.ust{margin-top:18px}
 .kart{background:var(--cell);border-radius:var(--r);overflow:hidden}
 .kart+.kart,.seg+.kart,.chips+.kart{margin-top:12px}
-.kart:focus-within:has(textarea:focus-visible,input[type=text]:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
-.kart textarea,.kart input[type=text]{display:block;width:100%;border:0;background:transparent;padding:12px 16px;min-height:44px;font-size:1.0625rem;color:var(--label);outline:none}
+.kart:focus-within:has(textarea:focus-visible,input[type=text]:focus-visible,input[type=search]:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.kart textarea,.kart input[type=text],.kart input[type=search]{display:block;width:100%;border:0;background:transparent;padding:12px 16px;min-height:44px;font-size:1.0625rem;color:var(--label);outline:none}
 .kart textarea{resize:vertical}
 ::placeholder{color:var(--label-2);opacity:1}
 #txt{font:1.625rem/1.9 Amiri,serif;min-height:7.5rem}
@@ -117,6 +117,17 @@ body:not([data-mod=mesaj][data-gorunum=kart]) .sus-kart{display:none!important}
 .satir:focus-visible,.satir:has(.gizli:focus-visible){outline-offset:-3px}
 .satir small{color:var(--label-2);font-size:.8125rem;margin-inline-start:6px}
 .satir b{font-weight:400;color:var(--label-2)}
+/* ayet arama: büyüteç simgeli alan, kaydırılabilir sonuç listesi */
+.arama{position:relative}
+.arama::before{content:"";position:absolute;left:16px;top:50%;width:16px;height:16px;transform:translateY(-50%);pointer-events:none;background:var(--label-2);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='6.5' cy='6.5' r='5' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M10.3 10.3 15 15' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='6.5' cy='6.5' r='5' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='M10.3 10.3 15 15' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.kart.arama input[type=search]{padding-inline-start:42px}
+.sonuclar{max-height:22rem;overflow-y:auto;overscroll-behavior:contain;margin-top:8px}
+.satir.sonuc{display:block}
+.satir.sonuc b{display:block;color:var(--label);font-weight:600;font-size:.9375rem}
+.satir.sonuc small{display:block;margin:2px 0 0;line-height:1.4;font-size:.875rem}
+.satir.sonuc[aria-pressed=true]{background:var(--tint)}
 .liste .satir.chip{display:flex;border-radius:0;background:none;box-shadow:none;font-size:1.0625rem;font-weight:400;color:var(--label);padding:10px 16px}
 
 /* aç / kapa anahtarı (switch) */
