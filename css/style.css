@@ -20,7 +20,11 @@
   --tint:light-dark(#e4e7ed,#2c344c);
   --gold:light-dark(#8f6a1c,#d4b366);
   --switch-off:light-dark(#dedbd4,#343a4e);
-  --glass:light-dark(rgba(255,255,255,.72),rgba(22,27,45,.74));
+  /* cam (Liquid Glass benzeri): yalnızca üstte yüzen işlev katmanında. Opaklık, arkada en kötü içerik
+     (saf siyah ya da beyaz) olsa bile üstündeki metin 4,5:1'i geçecek kadar yüksek tutuldu. */
+  --glass:light-dark(rgba(255,255,255,.8),rgba(22,27,45,.84));
+  --glass-zemin:light-dark(rgba(244,241,234,.8),rgba(12,16,32,.84));
+  --blur:blur(22px) saturate(180%);
   --glass-line:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.1));
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --ease:cubic-bezier(.32,.72,0,1);
@@ -43,10 +47,13 @@ h1::after{content:"";display:block;width:72px;height:6px;margin-top:10px;border-
 
 /* ---------- çalışma alanı ---------- */
 .work{padding:0 16px;max-width:1240px;margin:0 auto}
-.stage{background:var(--bg);padding:12px 0 6px}
-.paspartu{background:var(--cell);border-radius:var(--r);padding:12px;display:grid;place-items:center}
-.stage canvas{display:block;width:auto;max-width:100%;height:auto;max-height:70dvh;border-radius:2px;cursor:zoom-in;
-  box-shadow:0 14px 30px -16px rgba(10,20,50,.55)}
+.stage{padding:12px 0 6px}
+/* paspartu: levhanın arkasında, levhanın kendi renklerinden bulanık bir ışık (içerik katmanı; cam değil) */
+.paspartu{position:relative;isolation:isolate;overflow:hidden;background:var(--cell);border-radius:var(--r);padding:12px;display:grid;place-items:center}
+/* levhanın ebrusu bulanık bir ışık olarak paspartuyu doldurur; yanlardaki boşluk levhanın kendi renkleriyle dolar */
+#ortam{position:absolute;z-index:-1;inset:-12%;width:124%;height:124%;object-fit:fill;filter:blur(20px) saturate(120%);opacity:.55}
+#cv{position:relative;display:block;width:auto;max-width:100%;height:auto;max-height:70dvh;border-radius:2px;cursor:zoom-in;
+  box-shadow:0 14px 30px -14px rgba(10,20,50,.6),0 0 0 .5px rgba(0,0,0,.08)}
 .status{font-size:.8125rem;line-height:1.35;color:var(--label-2);text-align:center;margin-top:8px;min-height:1.1rem}
 
 /* ---------- düğmeler ---------- */
@@ -61,9 +68,9 @@ h1::after{content:"";display:block;width:72px;height:6px;margin-top:10px;border-
 
 /* işlemler çubuğu: dar ekranda altta yüzer (Liquid Glass benzeri, yalnızca bu işlev katmanında) */
 .bar{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);
-  width:min(calc(100vw - 24px),460px);display:grid;grid-template-columns:auto auto 1fr;gap:6px;padding:6px;border-radius:28px;
-  background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
-  border:.5px solid var(--glass-line);box-shadow:0 8px 28px -10px rgba(0,0,0,.35)}
+  width:min(calc(100vw - 24px),460px);display:grid;grid-template-columns:auto auto 1fr;gap:6px;padding:6px;border-radius:28px}
+.cam{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  border:.5px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-line),0 8px 28px -12px rgba(0,0,0,.35)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 4px 0}
 
 /* ---------- sekmeler ve bölümlü denetim (segmented control) ---------- */
@@ -73,7 +80,9 @@ h1::after{content:"";display:block;width:72px;height:6px;margin-top:10px;border-
 .seg>button::before{content:"";position:absolute;inset:-6px 0}
 .seg>button[aria-pressed=true],.seg>button[aria-selected=true]{background:var(--seg-on);color:var(--label);font-weight:600;
   box-shadow:0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.06)}
-.sekmeler{position:sticky;top:0;z-index:4;box-shadow:0 0 0 8px var(--bg);margin:8px 0 4px}
+/* sekmeler: yapışık cam kapsül; altından geçen ayarlar bulanık görünür */
+.sekmeler{position:sticky;top:0;z-index:4;margin:8px 0 4px;padding:3px;border-radius:12px;gap:3px;background:var(--glass)}
+.sekmeler>button{min-height:36px;border-radius:9px}
 @media (max-width:360px){.seg>button{font-size:.8125rem}}
 
 /* ---------- bölümler: gruplu liste düzeni ---------- */
@@ -143,44 +152,50 @@ h1::after{content:"";display:block;width:72px;height:6px;margin-top:10px;border-
 
 /* ---------- alt bilgi, küçük önizleme ---------- */
 .alt{color:var(--label-2);font-size:.8125rem;line-height:1.4;max-width:1240px;margin:0 auto;padding:28px 20px 16px}
-.mini{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 82px);z-index:8;background:var(--cell);border-radius:12px;padding:5px;
-  box-shadow:0 10px 30px -8px rgba(0,0,0,.45);cursor:pointer;width:min(30vw,150px);transition:width .25s var(--ease)}
+.mini{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 82px);z-index:8;border-radius:14px;padding:5px;
+  cursor:pointer;width:min(30vw,150px);transition:width .25s var(--ease)}
 .mini canvas{display:block;width:100%;height:auto;border-radius:4px}
 .mini span{display:block}
-.mini span button{border:0;background:none;color:var(--accent);font-size:.8125rem;font-weight:500;min-height:32px;cursor:pointer;width:100%}
+.mini span button{border:0;background:none;color:var(--accent);font-size:.8125rem;font-weight:600;min-height:32px;cursor:pointer;width:100%}
 .mini.buyuk{width:min(70vw,400px)}
 
-/* ---------- tam boy görsel ve kaydetme ---------- */
-.ov{position:fixed;inset:0;z-index:30;background:rgba(6,9,20,.9);display:none;place-items:center;padding:16px}
+/* ---------- tam boy görsel ve kaydetme: arkadaki sayfa buzlu camın ardında kalır ---------- */
+.ov{position:fixed;inset:0;z-index:30;background:rgba(6,9,20,.74);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);
+  display:none;place-items:center;padding:16px}
 .ov.on{display:grid}
 .ovIc{display:flex;flex-direction:column;align-items:center;max-width:100%}
-.ov img{max-width:100%;max-height:68vh;border-radius:3px;-webkit-touch-callout:default;user-select:auto}
-.ov p{color:#e9e6de;text-align:center;margin:12px 0 0;font-size:.9375rem;max-width:46ch}
-.ovBtn{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
-.ov .btn.plain{color:#e9e6de}
+.ov img{max-width:100%;max-height:68vh;border-radius:3px;-webkit-touch-callout:default;user-select:auto;box-shadow:0 20px 50px -20px rgba(0,0,0,.8)}
+.ov p{color:#f2efe8;text-align:center;margin:12px 0 0;font-size:.9375rem;max-width:46ch}
+.ovBtn{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;padding:6px;border-radius:28px;
+  background:rgba(255,255,255,.1);border:.5px solid rgba(255,255,255,.16)}
+.ov .btn.plain{color:#f2efe8}
 .ov .btn.plain:hover{background:rgba(255,255,255,.12)}
 
-/* ---------- dar ekran: levha üstte sabit ---------- */
+/* ---------- dar ekran: levha üstte sabit, altından geçen ayarlar buzlu camın ardında ---------- */
 @media (max-width:899px) and (min-height:600px){
-  .stage{position:sticky;top:0;z-index:5;padding-top:calc(env(safe-area-inset-top) + 8px)}
-  .stage canvas{max-height:34dvh}
+  /* cam ayrı bir katmanda: backdrop-filter doğrudan .stage'e verilse içindeki sabit (fixed) işlem çubuğu ona göre konumlanırdı */
+  .stage{position:sticky;top:0;z-index:5;margin:0 -16px;padding:calc(env(safe-area-inset-top) + 8px) 16px 4px}
+  .stage::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--glass-zemin);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+  .stage #cv{max-height:34dvh}
   .paspartu{padding:10px}
-  .sekmeler{top:var(--sahne-h,0px)}
+  .status{color:var(--label);margin-top:6px}
+  .sekmeler{top:var(--sahne-h,0px);margin-top:6px}
 }
 
-/* ---------- geniş ekran: levha solda, ayarlar sağda ---------- */
+/* ---------- geniş ekran: levha solda (kendi genişliği kadar), ayarlar sağda ---------- */
 @media (min-width:900px){
   body{padding-bottom:0}
-  .work{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);grid-template-areas:"stage bas" "stage ctl";grid-template-rows:auto 1fr;
+  .work{display:grid;grid-template-columns:auto minmax(400px,1fr);grid-template-areas:"stage bas" "stage ctl";grid-template-rows:auto 1fr;
     column-gap:40px;align-items:start;padding:24px max(4vw,24px) 0}
   .bas{grid-area:bas;padding:0}
   .ctl{grid-area:ctl}
   .stage{grid-area:stage;position:sticky;top:16px;padding:0}
   .paspartu{padding:clamp(16px,2vw,28px)}
-  .stage canvas{max-height:calc(100dvh - 200px)}
-  .status{text-align:start;margin-left:4px}
-  .bar{position:static;transform:none;width:auto;display:flex;justify-content:flex-end;padding:0;margin-top:10px;
-    background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
+  /* levha, ekran yüksekliğine ve sağdaki ayarlara kalan genişliğe sığan en büyük boyda; sütun da onun kadar */
+  .stage #cv{max-width:none;max-height:none;
+    height:min(calc(100dvh - 200px),calc((min(100vw,1240px) - 2 * max(4vw,24px) - 40px - 400px - 2 * clamp(16px,2vw,28px)) * var(--oran,1.3333)))}
+  .status{text-align:center}
+  .bar{position:static;transform:none;width:fit-content;margin:10px auto 0;display:flex}
   .sekmeler{top:16px;margin-top:12px}
   .ctl{padding-bottom:24px}
   .mini{bottom:16px}
@@ -189,13 +204,21 @@ h1::after{content:"";display:block;width:72px;height:6px;margin-top:10px;border-
 
 /* ---------- erişilebilirlik tercihleri ---------- */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media (prefers-reduced-transparency:reduce){.bar{background:var(--cell);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* saydamlığı azalt: cam yüzeyler düz ve opak olur */
+@media (prefers-reduced-transparency:reduce){
+  .cam,.sekmeler{background:var(--cell);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .stage::before{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .ov{background:rgba(6,9,20,.95);-webkit-backdrop-filter:none;backdrop-filter:none}
+  #ortam{display:none}
+}
 @media (prefers-contrast:more){
   :root{--label-2:var(--label);--sep:light-dark(rgba(25,28,41,.5),rgba(238,234,225,.5))}
   .chip{box-shadow:inset 0 0 0 1.5px var(--label-2)}
 }
-
 /* Kontrast ölçümleri (WCAG oranı, hesaplandı 2026-12-22):
    açık: metin/hücre 16,94 · metin/zemin 15,02 · ikincil/hücre 6,64 · ikincil/zemin 5,89 · lacivert/hücre 11,20 · beyaz/lacivert düğme 11,20 · lacivert/seçili zemin 9,04
    koyu: metin/hücre 14,24 · metin/zemin 15,75 · ikincil/hücre 7,40 · ikincil/zemin 8,18 · açık lacivert/hücre 8,56 · koyu/açık lacivert düğme 9,48 · seçili 6,18 · bölüm seçili 10,74
-   altın (#8f6a1c, 4,38) yalnızca süs çizgisidir, metinde kullanılmaz. */
+   altın (#8f6a1c, 4,38) yalnızca süs çizgisidir, metinde kullanılmaz.
+   cam yüzeyler (arkada en kötü durum: saf siyah ya da saf beyaz içerik): camın üstünde yalnızca ana metin rengi ve lacivert kullanılır.
+   açık cam %80: metin 7,64+ · lacivert 6,22+ ; koyu cam %84: metin 7,46+ · açık lacivert 4,5+ (arkada beyaz), 9,70 (arkada siyah).
+   ikincil gri metin camda 2,99'a kadar düşebildiği için camın üstünde kullanılmaz. */
