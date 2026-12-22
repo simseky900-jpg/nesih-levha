@@ -5,6 +5,8 @@ import { drawFrame } from "./tezhip.js";
 import { zeminIslemesi, sayfaDuzeni, varakSusu } from "./isleme.js";
 import { drawText } from "./yazi.js";
 import { osmanlicaya } from "./ceviri.js";
+import { SURE_ADLARI, HAZIR_AYETLER, AZAMI_AYET, kuranYukle, kuranHazir, ayetSayisi, kuranEki } from "./kuran.js";
+import { HADISLER } from "./hadis.js";
 import { MESAJ_KATEGORILERI, MESAJLAR, BASLIK_FONTLARI, METIN_FONTLARI, BASLIK_RENKLERI, KART_TEMALARI, kartCiz, mesajYaz, mesajFontlariniYukle, levhaRenkleri } from "./mesaj.js";
 
 const cv = $("#cv"), ctx = cv.getContext("2d"), st = $("#st");
@@ -203,6 +205,70 @@ function modUygula() {
 $("#mod").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b || S.mod === b.dataset.m) return; S.mod = b.dataset.m; modUygula(); redraw(); });
 modUygula();
 
+/* --- metnin kaynağı: kendi metni, Kur'an-ı Kerim ya da hadis --- */
+$("#sure").innerHTML = SURE_ADLARI.map((a, i) => `<option value="${i + 1}">${i + 1}. ${esc(a)}</option>`).join("");
+$("#hazirAyet").innerHTML = HAZIR_AYETLER.map((h, i) => `<button class="chip" data-i="${i}">${esc(h[0])}</button>`).join("");
+$("#hadisler").innerHTML = HADISLER.map((h, i) => `<button class="chip uzun" data-i="${i}">${esc(kisalt(h.tr))}</button>`).join("");
+const numaralar = (a, b) => { let h = ""; for (let i = a; i <= b; i++) h += `<option value="${i}">${i}</option>`; return h; };
+function ayetSecenekleri() {
+  const n = ayetSayisi(S.sure);
+  if (!n) return;
+  S.a1 = Math.min(S.a1, n); S.a2 = Math.min(Math.max(S.a2, S.a1), n, S.a1 + AZAMI_AYET - 1);
+  $("#a1").innerHTML = numaralar(1, n); $("#a2").innerHTML = numaralar(S.a1, Math.min(n, S.a1 + AZAMI_AYET - 1));
+  $("#a1").value = S.a1; $("#a2").value = S.a2;
+  $("#kuranDurum").textContent = `${SURE_ADLARI[S.sure - 1]} Sûresi ${n} ayettir. Bir levhaya en çok ${AZAMI_AYET} ayet yazılır.`;
+}
+function kaynakDurum() {
+  document.body.dataset.kaynak = S.kaynak;
+  basili("#kaynakSec .chip", b => b.dataset.k === S.kaynak);
+  $("#sure").value = S.sure;
+  basili("#mealSec .chip", b => b.dataset.v === S.meal);
+  basili("#durakSec .chip", b => b.dataset.v === S.durak);
+  $("#besmeleBtn").setAttribute("aria-pressed", String(S.besmele));
+  $("#hadisTrBtn").setAttribute("aria-pressed", String(S.hadisTr));
+  basili("#hazirAyet .chip", b => { const h = HAZIR_AYETLER[+b.dataset.i]; return h[1] === S.sure && h[2] === S.a1 && h[3] === S.a2; });
+  basili("#hadisler .chip", b => +b.dataset.i === S.hadis);
+  ayetSecenekleri();
+}
+const kuranHazirla = () => kuranHazir() ? Promise.resolve() : kuranYukle().then(kaynakDurum)
+  .catch(() => { $("#kuranDurum").textContent = "Kur'an metni yüklenemedi. Sayfayı yenileyip tekrar deneyin."; });
+/* metin değişince kelime ayarları sıfırlanır (kelime sırasına bağlıdırlar) */
+const kaynakDegisti = () => { S.kelime = {}; secili = -1; kaynakDurum(); redraw(); };
+$("#kaynakSec").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b || b.dataset.k === S.kaynak) return;
+  S.kaynak = b.dataset.k; if (S.kaynak === "kuran") kuranHazirla(); kaynakDegisti();
+});
+$("#sure").addEventListener("change", e => {
+  S.sure = +e.target.value; const n = ayetSayisi(S.sure);
+  S.a1 = 1; S.a2 = n && n <= AZAMI_AYET ? n : 5; kaynakDegisti();
+});
+$("#a1").addEventListener("change", e => { S.a1 = +e.target.value; if (S.a2 < S.a1 || S.a2 >= S.a1 + AZAMI_AYET) S.a2 = S.a1; kaynakDegisti(); });
+$("#a2").addEventListener("change", e => { S.a2 = +e.target.value; kaynakDegisti(); });
+$("#hazirAyet").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  const h = HAZIR_AYETLER[+b.dataset.i]; S.sure = h[1]; S.a1 = h[2]; S.a2 = h[3]; kaynakDegisti();
+});
+$("#besmeleBtn").addEventListener("click", () => { S.besmele = !S.besmele; kaynakDegisti(); });
+$("#hadisTrBtn").addEventListener("click", () => { S.hadisTr = !S.hadisTr; kaynakDurum(); redraw(); });
+$("#mealSec").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.meal = b.dataset.v; kaynakDurum(); redraw(); });
+$("#durakSec").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.durak = b.dataset.v; kaynakDurum(); redraw(); });
+$("#hadisler").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.hadis = +b.dataset.i; kaynakDegisti(); });
+kaynakDurum();
+if (S.kaynak === "kuran") kuranHazirla();
+
+/* Kur'an ve hadis için yazının eki (meal, durak, kaynak); yüklenemezse kendi metnine düşer */
+async function metinEki() {
+  if (S.kaynak === "kuran") {
+    try { await kuranYukle(); } catch (e) { return null; }
+    return kuranEki(S);
+  }
+  const h = HADISLER[S.hadis] || HADISLER[0];
+  return { duzen: "alt", arap: [h.ar], altMeal: S.hadisTr ? [h.tr] : [], altyazi: h.kaynak };
+}
+/* Kur'an ve hadis harekeleri ve işaretleriyle yalnızca nesih yazı tiplerinde doğru çıkar */
+const NESIH = ["Amiri", "Scheherazade New", "Noto Naskh Arabic"];
+const ozelMetin = () => !mesajMi() && S.kaynak !== "metin";
+
 /* --- çizim --- */
 let kelimeListesi = [], hazirDosya = null, cizimNo = 0, sonEbru = null;
 /* Levhayı verilen tuvale çizer. K: büyütme (önizleme 1, kaydetme 2), bolen: ebru inceliği.
@@ -211,7 +277,10 @@ let kelimeListesi = [], hazirDosya = null, cizimNo = 0, sonEbru = null;
 async function cizim(c, K, bolen, gecerli = () => true) {
   // mesaj kartında levha ayarları mesajın biçimiyle kullanılır; ketebe ve kıt'a yok
   const mesaj = mesajMi(), kart = mesaj && S.mGorunum === "kart";
-  const V = mesaj ? { ...S, ori: S.mOri, sig: "", sayfa: S.sayfa === "semse" ? "semse" : "duz" } : S;
+  let ek = null;
+  if (ozelMetin()) { ek = await metinEki(); if (!gecerli()) return null; }
+  const V = mesaj ? { ...S, ori: S.mOri, sig: "", sayfa: S.sayfa === "semse" ? "semse" : "duz" }
+    : ek ? { ...S, hrk: true, sayfa: S.sayfa === "kita" ? "duz" : S.sayfa, font: NESIH.includes(S.font) ? S.font : "Amiri" } : S;
   const [W0, H0] = SIZES[V.ori], W = W0 * K, H = H0 * K;
   if (mesaj) { await mesajFontlari(); if (!gecerli()) return null; }
   let ebru = null;
@@ -231,7 +300,7 @@ async function cizim(c, K, bolen, gecerli = () => true) {
   const kutular = sayfaDuzeni(x, A, V);
   A.kosebentler();
   if (mesaj) return mesajYaz(x, S, kutular[0], basRengi(levhaRenkleri(S, A.koyu)), null);
-  return drawText(x, S, A, kutular);
+  return drawText(x, V, A, kutular, ek);
 }
 /* seçilen başlık rengi temanınkinin yerine geçer */
 const basRengi = r => { const c = BASLIK_RENKLERI[S.mBasRenk]; return c && c !== "oto" ? { ...r, bas: c } : r; };
@@ -250,7 +319,7 @@ async function draw() {
   kelimeChips();
   miniGuncelle();
   const [W, H] = SIZES[oriAl()];
-  st.textContent = `Kaydedilecek görsel: ${W * KAYIT_K}×${H * KAYIT_K} piksel · ${mesajMi() ? S.mBasFont : S.font}`;
+  st.textContent = `Kaydedilecek görsel: ${W * KAYIT_K}×${H * KAYIT_K} piksel · ${mesajMi() ? S.mBasFont : ozelMetin() && !NESIH.includes(S.font) ? "Amiri" : S.font}`;
   // kullanıcı bir süre dokunmazsa kaydetme dosyasını sessizce hazırla (ebru arka planda; ana iş parçacığı ~0,1 sn)
   clearTimeout(onHazirlik);
   onHazirlik = setTimeout(() => { if (no === cizimNo) dosyaHazir(); }, 1500);
@@ -438,7 +507,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v15";
+const SURUM = "v16";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
