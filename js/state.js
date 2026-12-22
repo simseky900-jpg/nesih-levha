@@ -171,7 +171,9 @@ export const S = {
   mod: "levha", mOri: "kare", mBoy: 100, mKat: "Cuma", mBaslik: "Hayırlı Cumalar",
   mMetin: "Rabbim bu mübarek günün hürmetine dualarımızı kabul, gönüllerimizi huzurla doldursun.", mImza: "",
   mIbare: "yok", mBasFont: "Great Vibes", mMetFont: "Cormorant Garamond", mBasRenk: "Otomatik",
-  mGorunum: "kart", mTema: "Gece mavisi", mMotif: "hilal"
+  mGorunum: "kart", mTema: "Gece mavisi", mMotif: "hilal",
+  // metnin kaynağı: kendi metni, Kur'an'dan ayetler ya da hadis
+  kaynak: "metin", sure: 112, a1: 1, a2: 4, meal: "ayet", durak: "altin", besmele: true, hadis: 0, hadisTr: true
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem("nesihLevha") || "{}")); } catch (e) {}
 // özel renkler: bozuk kayıt gelirse varsayılana dön
@@ -198,6 +200,14 @@ if (S.mod !== "mesaj") S.mod = "levha";
 if (!["kart", "levha"].includes(S.mGorunum)) S.mGorunum = "kart";
 if (!SIZES[S.mOri]) S.mOri = "kare";
 for (const k of ["mBaslik", "mMetin", "mImza"]) if (typeof S[k] !== "string") S[k] = "";
+if (!["metin", "kuran", "hadis"].includes(S.kaynak)) S.kaynak = "metin";
+if (!["ayet", "alt", "yok"].includes(S.meal)) S.meal = "ayet";
+if (!["altin", "tigli", "renkli", "nokta"].includes(S.durak)) S.durak = "altin";
+const tamsayi = (v, a, b, vars) => Number.isInteger(v) && v >= a && v <= b ? v : vars;
+S.sure = tamsayi(S.sure, 1, 114, 112); S.a1 = tamsayi(S.a1, 1, 286, 1); S.a2 = tamsayi(S.a2, S.a1, 286, S.a1);
+S.hadis = tamsayi(S.hadis, 0, 999, 0);
+if (typeof S.besmele !== "boolean") S.besmele = true;
+if (typeof S.hadisTr !== "boolean") S.hadisTr = true;
 
 export const save = () => { try { localStorage.setItem("nesihLevha", JSON.stringify(S)); } catch (e) {} };
 
