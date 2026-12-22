@@ -1,14 +1,14 @@
 /* Uygulamayı internetsiz de çalıştırır.
    İnternet varken her dosyayı önce sunucudan alır (en yeni sürüm gelir) ve önbelleği tazeler;
    internet yoksa önbellekteki kopyayı verir. Bir dosya değiştiğinde SURUM'ü ve main.js'teki SURUM'ü artırın. */
-const SURUM = "nesih-levha-v17";
+const SURUM = "nesih-levha-v18";
 const DOSYALAR = [
   "./", "index.html", "manifest.webmanifest",
   "css/style.css", "css/fonts.css",
   "js/state.js", "js/ebru.js", "js/tezhip.js", "js/isleme.js", "js/kuran.js", "js/yazi.js", "js/ceviri.js", "js/mesaj.js", "js/hadis.js", "js/main.js",
   // Kur'an metni ve meal (yaklaşık 2,3 MB; sıkıştırılmış olarak çok daha az iner)
   "data/kuran.txt", "data/meal.txt",
-  "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
+  "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-192.png", "icons/icon-maskable-512.png",
   "fonts/Amiri-400-arabic.woff2", "fonts/Amiri-400-latin.woff2", "fonts/Amiri-400-latin-ext.woff2",
   "fonts/Amiri-700-latin.woff2", "fonts/Amiri-700-latin-ext.woff2",
   "fonts/Inter-400-latin.woff2", "fonts/Inter-400-latin-ext.woff2",
