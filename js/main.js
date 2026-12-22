@@ -3,9 +3,9 @@ import { $, KATEGORILER, PRESETS, PALS, TEZHIPLER, KAGITLAR, MUREKKEPLER, BOYALA
 import { makeEbru } from "./ebru.js";
 import { drawFrame } from "./tezhip.js";
 import { zeminIslemesi, sayfaDuzeni, varakSusu } from "./isleme.js";
-import { drawText } from "./yazi.js";
+import { drawText, yaziFontlari } from "./yazi.js";
 import { osmanlicaya } from "./ceviri.js";
-import { SURE_ADLARI, HAZIR_AYETLER, AZAMI_AYET, kuranYukle, kuranHazir, ayetSayisi, kuranEki } from "./kuran.js";
+import { SURE_ADLARI, HAZIR_AYETLER, AZAMI_AYET, kuranYukle, kuranHazir, ayetSayisi, kuranEki, ayetAra } from "./kuran.js";
 import { HADISLER } from "./hadis.js";
 import { MESAJ_KATEGORILERI, MESAJLAR, BASLIK_FONTLARI, METIN_FONTLARI, BASLIK_RENKLERI, KART_TEMALARI, kartCiz, mesajYaz, mesajFontlariniYukle, levhaRenkleri } from "./mesaj.js";
 
@@ -256,6 +256,26 @@ $("#hadisler").addEventListener("click", e => { const b = e.target.closest(".chi
 kaynakDurum();
 if (S.kaynak === "kuran") kuranHazirla();
 
+/* ayet arama: yazarken sonuçlar gelir; bir sonuca dokununca o ayet levhaya yazılır */
+let aramaSuresi;
+function aramaYap() {
+  const q = $("#ayetAra").value, kutu = $("#aramaSonuc"), durum = $("#aramaDurum");
+  if (!q.trim()) { kutu.hidden = true; kutu.innerHTML = ""; durum.textContent = ""; return; }
+  if (!kuranHazir()) { durum.textContent = "Kur'an metni yükleniyor…"; kuranHazirla().then(aramaYap); return; }
+  const r = ayetAra(q);
+  if (!r.liste.length) { kutu.hidden = true; kutu.innerHTML = ""; durum.textContent = q.trim().length < 2 ? "" : "Sonuç bulunamadı. Başka bir kelime deneyin."; return; }
+  durum.textContent = r.toplam > r.liste.length ? `${r.toplam} ayet bulundu; ilk ${r.liste.length} tanesi gösteriliyor.` : `${r.toplam} ayet bulundu.`;
+  kutu.innerHTML = r.liste.map(x => `<button class="satir sonuc" data-s="${x.s}" data-a="${x.a}" aria-pressed="${x.s === S.sure && x.a >= S.a1 && x.a <= S.a2}"><b>${esc(SURE_ADLARI[x.s - 1])} ${x.a}</b><small>${esc(x.parca)}</small></button>`).join("");
+  kutu.hidden = false; kutu.scrollTop = 0;
+}
+$("#ayetAra").addEventListener("input", () => { clearTimeout(aramaSuresi); aramaSuresi = setTimeout(aramaYap, 200); });
+$("#ayetAra").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(aramaSuresi); aramaYap(); e.target.blur(); } });
+$("#aramaSonuc").addEventListener("click", e => {
+  const b = e.target.closest(".sonuc"); if (!b) return;
+  S.sure = +b.dataset.s; S.a1 = S.a2 = +b.dataset.a; kaynakDegisti();
+  basili("#aramaSonuc .sonuc", x => x === b);
+});
+
 /* Kur'an ve hadis için yazının eki (meal, durak, kaynak); yüklenemezse kendi metnine düşer */
 async function metinEki() {
   if (S.kaynak === "kuran") {
@@ -283,6 +303,7 @@ async function cizim(c, K, bolen, gecerli = () => true) {
     : ek ? { ...S, hrk: true, sayfa: S.sayfa === "kita" ? "duz" : S.sayfa, font: NESIH.includes(S.font) ? S.font : "Amiri" } : S;
   const [W0, H0] = SIZES[V.ori], W = W0 * K, H = H0 * K;
   if (mesaj) { await mesajFontlari(); if (!gecerli()) return null; }
+  else { await yaziFontlari(V, ek); if (!gecerli()) return null; }
   let ebru = null;
   if (!kart && S.ebru !== false) {
     ebru = await makeEbru(W, H, S, bolen);
@@ -507,7 +528,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v16";
+const SURUM = "v17";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
