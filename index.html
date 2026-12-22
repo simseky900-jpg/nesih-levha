@@ -70,6 +70,9 @@
 <button class="chip" data-k="metin">Kendi metnim</button><button class="chip" data-k="kuran">Kur'an-ı Kerim</button><button class="chip" data-k="hadis">Hadis</button></div>
 
 <div class="kaynak-kuran">
+<div class="kart arama"><input type="search" id="ayetAra" enterkeyhint="search" autocomplete="off" aria-describedby="aramaDurum" aria-controls="aramaSonuc" placeholder="Ayet ara: sabır, رحمة, 2:255, Bakara 255"></div>
+<p class="dip" id="aramaDurum" aria-live="polite"></p>
+<div class="kart liste sonuclar" id="aramaSonuc" hidden></div>
 <div class="kart liste">
 <label class="satir secim" for="sure"><span>Sûre</span><select id="sure"></select></label>
 <label class="satir secim" for="a1"><span>İlk ayet</span><select id="a1"></select></label>
