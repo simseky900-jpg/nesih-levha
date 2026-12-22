@@ -1,9 +1,9 @@
 /* Uygulamayı internetsiz de çalıştırır.
    İnternet varken her dosyayı önce sunucudan alır (en yeni sürüm gelir) ve önbelleği tazeler;
    internet yoksa önbellekteki kopyayı verir. Bir dosya değiştiğinde SURUM'ü ve main.js'teki SURUM'ü artırın. */
-const SURUM = "nesih-levha-v18";
+const SURUM = "nesih-levha-v19";
 const DOSYALAR = [
-  "./", "index.html", "manifest.webmanifest",
+  "./", "index.html", "manifest.webmanifest", "gizlilik.html",
   "css/style.css", "css/fonts.css",
   "js/state.js", "js/ebru.js", "js/tezhip.js", "js/isleme.js", "js/kuran.js", "js/yazi.js", "js/ceviri.js", "js/mesaj.js", "js/hadis.js", "js/main.js",
   // Kur'an metni ve meal (yaklaşık 2,3 MB; sıkıştırılmış olarak çok daha az iner)
@@ -39,8 +39,20 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
     return;
   }
-  e.respondWith(fetch(req, { cache: "no-cache" }).then(res => {
+  // İnternet zayıfsa (bağlı görünüp yanıt gelmiyorsa) en çok 3 sn bekle, sonra önbellekteki kopyayı ver;
+  // ağdan gelen yanıt yine de önbelleğe yazılır, bir sonraki açılışta o kullanılır.
+  const ag = fetch(req, { cache: "no-cache" }).then(res => {
     if (res.ok) { const kopya = res.clone(); caches.open(SURUM).then(c => c.put(req, kopya)); }
     return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match("index.html"))));
+  });
+  const onbellek = () => caches.match(req, { ignoreSearch: true });
+  const yedek = () => onbellek().then(hit => hit || (req.mode === "navigate" ? caches.match("index.html") : undefined));
+  e.respondWith(new Promise(ok => {
+    let bitti = false;
+    const ver = r => { if (!bitti && r) { bitti = true; ok(r); } };
+    const sure = setTimeout(() => onbellek().then(ver), 3000);
+    ag.then(r => { clearTimeout(sure); ver(r); })
+      .catch(() => { clearTimeout(sure); yedek().then(hit => { ver(hit); if (!bitti) ok(Response.error()); }); });
+  }));
+  e.waitUntil(ag.catch(() => {}));
 });
