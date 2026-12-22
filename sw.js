@@ -1,17 +1,18 @@
 /* Uygulamayı internetsiz de çalıştırır.
    İnternet varken her dosyayı önce sunucudan alır (en yeni sürüm gelir) ve önbelleği tazeler;
    internet yoksa önbellekteki kopyayı verir. Bir dosya değiştiğinde SURUM'ü ve main.js'teki SURUM'ü artırın. */
-const SURUM = "nesih-levha-v14";
+const SURUM = "nesih-levha-v15";
 const DOSYALAR = [
   "./", "index.html", "manifest.webmanifest",
   "css/style.css", "css/fonts.css",
-  "js/state.js", "js/ebru.js", "js/tezhip.js", "js/isleme.js", "js/yazi.js", "js/ceviri.js", "js/main.js",
+  "js/state.js", "js/ebru.js", "js/tezhip.js", "js/isleme.js", "js/yazi.js", "js/ceviri.js", "js/mesaj.js", "js/main.js",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
   "fonts/Amiri-400-arabic.woff2", "fonts/Amiri-400-latin.woff2", "fonts/Amiri-400-latin-ext.woff2",
   "fonts/Amiri-700-latin.woff2", "fonts/Amiri-700-latin-ext.woff2",
   "fonts/Inter-400-latin.woff2", "fonts/Inter-400-latin-ext.woff2",
   "fonts/NotoNaskhArabic-400-arabic.woff2", "fonts/NotoNaskhArabic-400-latin.woff2", "fonts/NotoNaskhArabic-400-latin-ext.woff2",
-  "fonts/ScheherazadeNew-400-arabic.woff2", "fonts/ScheherazadeNew-400-latin.woff2", "fonts/ScheherazadeNew-400-latin-ext.woff2", "fonts/NotoNastaliqUrdu-400-arabic.woff2", "fonts/Katibeh-400-arabic.woff2", "fonts/ReemKufi-arabic.woff2", "fonts/ArefRuqaa-400-arabic.woff2"
+  "fonts/ScheherazadeNew-400-arabic.woff2", "fonts/ScheherazadeNew-400-latin.woff2", "fonts/ScheherazadeNew-400-latin-ext.woff2", "fonts/NotoNastaliqUrdu-400-arabic.woff2", "fonts/Katibeh-400-arabic.woff2", "fonts/ReemKufi-arabic.woff2", "fonts/ArefRuqaa-400-arabic.woff2",
+  "fonts/CormorantGaramond-500-latin-ext.woff2", "fonts/CormorantGaramond-500-latin.woff2", "fonts/CormorantGaramond-500i-latin-ext.woff2", "fonts/CormorantGaramond-500i-latin.woff2", "fonts/DancingScript-600-latin-ext.woff2", "fonts/DancingScript-600-latin.woff2", "fonts/GreatVibes-400-latin-ext.woff2", "fonts/GreatVibes-400-latin.woff2", "fonts/Lobster-400-latin-ext.woff2", "fonts/Lobster-400-latin.woff2", "fonts/Parisienne-400-latin-ext.woff2", "fonts/Parisienne-400-latin.woff2", "fonts/PlayfairDisplay-400-latin-ext.woff2", "fonts/PlayfairDisplay-400-latin.woff2", "fonts/PlayfairDisplay-400i-latin-ext.woff2", "fonts/PlayfairDisplay-400i-latin.woff2"
 ];
 
 self.addEventListener("install", e => {
