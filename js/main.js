@@ -117,6 +117,33 @@ if ("IntersectionObserver" in window)
 miniCv.addEventListener("click", () => mini.classList.toggle("buyuk"));
 $("#miniUst").addEventListener("click", () => { mini.classList.remove("buyuk"); cv.scrollIntoView({ behavior: "smooth", block: "start" }); });
 
+/* --- ayar bölümleri (sekmeler): dar ekranda levha üstte sabit kalır, sekmeler onun hemen altına yapışır --- */
+const sahne = $(".stage"), sekmeKutusu = $("#sekmeler"), sekmeler = [...hepsi("#sekmeler [role=tab]")];
+const sahneBoyu = () => document.documentElement.style.setProperty("--sahne-h", (getComputedStyle(sahne).position === "sticky" && innerWidth < 900 ? sahne.offsetHeight : 0) + "px");
+if ("ResizeObserver" in window) new ResizeObserver(sahneBoyu).observe(sahne);
+addEventListener("resize", sahneBoyu); sahneBoyu();
+function bolumAc(t, odak) {
+  for (const s of sekmeler) {
+    const on = s === t;
+    s.setAttribute("aria-selected", String(on)); s.tabIndex = on ? 0 : -1;
+    $("#" + s.getAttribute("aria-controls")).hidden = !on;
+  }
+  if (odak) t.focus();
+  try { sessionStorage.setItem("nesihBolum", t.id); } catch (e) {}
+  // sekmeler yapışık durumdaysa yeni bölümün başına dön
+  const ust = $(".ctl").getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sahne-h")) || 0) - 12;
+  if (scrollY > ust) scrollTo({ top: ust });
+}
+sekmeKutusu.addEventListener("click", e => { const t = e.target.closest("[role=tab]"); if (t) bolumAc(t); });
+sekmeKutusu.addEventListener("keydown", e => {
+  const i = sekmeler.indexOf(document.activeElement); if (i < 0) return;
+  const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: sekmeler.length - 1 }[e.key];
+  if (n == null) return;
+  e.preventDefault(); bolumAc(sekmeler[(n + sekmeler.length) % sekmeler.length], true);
+});
+{ let ilk = null; try { ilk = sessionStorage.getItem("nesihBolum"); } catch (e) {}
+  const t = sekmeler.find(s => s.id === ilk); if (t) bolumAc(t); }
+
 /* --- çizim --- */
 let kelimeListesi = [], hazirDosya = null, cizimNo = 0, hazirBekleyen = [];
 /* Levhayı verilen tuvale çizer. K: büyütme (önizleme 1, kaydetme 2), bolen: ebru inceliği */
@@ -227,7 +254,8 @@ let ovUrl = null;
 /* Kaydetme penceresi: önce önizleme görünür, yüksek çözünürlüklü görsel hazır olunca onunla değişir */
 const tamBoyAc = async () => {
   $("#ovImg").src = cv.toDataURL("image/png");
-  ov.classList.add("on");
+  if (!ov.classList.contains("on")) oncekiOdak = document.activeElement;
+  ov.classList.add("on"); $("#ovKapat").focus();
   for (const b of ["#ovPaylas", "#ovIndir"]) $(b).disabled = true;
   ovYazi.textContent = "Yüksek çözünürlüklü görsel hazırlanıyor…";
   const dosya = await dosyaHazir();
@@ -238,9 +266,11 @@ const tamBoyAc = async () => {
   for (const b of ["#ovPaylas", "#ovIndir"]) $(b).disabled = false;
   ovYazi.textContent = matchMedia("(pointer:coarse)").matches ? UZUN_BAS : "Sağ tıklayıp “Resmi farklı kaydet” de diyebilirsiniz.";
 };
-const kapat = () => ov.classList.remove("on");
+let oncekiOdak = null;
+const kapat = () => { if (!ov.classList.contains("on")) return; ov.classList.remove("on"); oncekiOdak?.focus?.(); };
 ov.addEventListener("click", e => { if (e.target === ov) kapat(); });   // yalnızca boş alana dokununca kapanır
 $("#ovKapat").addEventListener("click", kapat);
+addEventListener("keydown", e => { if (e.key === "Escape") kapat(); });
 const indir = dosya => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(dosya); a.download = "nesih-levha.png";
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -267,6 +297,7 @@ $("#dl").addEventListener("click", async () => {
   indir(dosya); st.textContent = "Levha indirildi.";
 });
 $("#open").addEventListener("click", tamBoyAc);
+cv.addEventListener("click", tamBoyAc);
 
 /* --- isteğe bağlı yetenekler (yalnızca Claude içinde çalışırken) --- */
 (async () => { try { dls = await window.claude?.use("downloads"); } catch (e) {} })();
@@ -320,7 +351,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v12";
+const SURUM = "v13";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
