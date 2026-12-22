@@ -88,6 +88,7 @@ h1::after{content:"";display:block;width:72px;height:6px;margin-top:10px;border-
 /* ---------- mod: hat levhası ya da mesaj kartı ---------- */
 .mod{margin:14px 0 4px}
 .mod>button{min-height:36px}
+body:not([data-kaynak=metin]) .kaynak-metin,body:not([data-kaynak=kuran]) .kaynak-kuran,body:not([data-kaynak=hadis]) .kaynak-hadis{display:none!important}
 body:not([data-mod=mesaj]) .sadece-mesaj{display:none!important}
 body[data-mod=mesaj] .sadece-levha{display:none!important}
 body[data-mod=mesaj][data-gorunum=kart] .sus-levha{display:none!important}
