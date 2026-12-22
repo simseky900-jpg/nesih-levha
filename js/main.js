@@ -528,7 +528,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v17";
+const SURUM = "v18";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
