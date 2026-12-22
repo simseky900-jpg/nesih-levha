@@ -81,6 +81,61 @@ export function secim(S) {
   return { besmele, ayetler, a1, a2, ad: SURE_ADLARI[s - 1] };
 }
 
+/* ---- ayet arama: mealde (Türkçe), Arapça metinde (harekesiz), "2:255" ya da "Bakara 255" ---- */
+/* Türkçe: küçük harf, şapkasız; uzunluk korunur ki bulunan yer mealde de aynı sırada olsun */
+const sadeTr = t => t.toLocaleLowerCase("tr").replace(/[âà]/g, "a").replace(/[îì]/g, "i").replace(/[ûù]/g, "u");
+const sadeAr = t => harekesiz(t).replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+let dizin = null;
+function dizinKur() {
+  dizin = [];
+  for (let s = 1; s <= 114; s++) for (let a = 1; a < veri.ar[s].length; a++)
+    dizin.push({ s, a, tr: sadeTr(veri.tr[s][a] || ""), ar: sadeAr(veri.ar[s][a]) });
+}
+const sureAdiSade = SURE_ADLARI.map(a => sadeTr(a).replace(/['’-]/g, "").replace(/\s+/g, " "));
+function sureBul(ad) {
+  const q = sadeTr(ad).replace(/['’-]/g, "").replace(/\s+/g, " ").trim();
+  if (!q) return 0;
+  const i = sureAdiSade.findIndex(a => a === q);
+  return (i >= 0 ? i : sureAdiSade.findIndex(a => a.startsWith(q))) + 1;
+}
+/* sonuç: { toplam, liste: [{ s, a, parca }] }; parca: mealden bulunan yerin çevresi */
+export function ayetAra(sorgu, enCok = 50) {
+  const q = sorgu.trim();
+  if (!veri || q.length < 2 && !/^\d/.test(q)) return { toplam: 0, liste: [] };
+  if (!dizin) dizinKur();
+  const sonuc = [];
+  const ekle = (s, a, i, uz) => {
+    const m = veri.tr[s][a] || "";
+    const bas = Math.max(0, i - 40), son = Math.min(m.length, (i < 0 ? 0 : i) + uz + 70);
+    sonuc.push({ s, a, parca: i < 0 ? kirp(m, 120) : (bas ? "…" : "") + m.slice(bas, son) + (son < m.length ? "…" : "") });
+  };
+  // künye: "2:255", "2 255", "2/255", "Bakara 255", "bakara 255-257", "İhlâs"
+  const kunye = q.match(/^(\d{1,3}|[^\d:/]+?)\s*[:/.\s]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?$/) || q.match(/^(\d{1,3})$/);
+  if (kunye) {
+    const s = /^\d+$/.test(kunye[1]) ? +kunye[1] : sureBul(kunye[1]);
+    if (s >= 1 && s <= 114) {
+      const n = veri.ar[s].length - 1, a1 = Math.min(+(kunye[2] || 1), n);
+      const a2 = Math.min(kunye[3] ? +kunye[3] : kunye[2] ? a1 : 5, n);
+      for (let a = a1; a <= a2 && sonuc.length < enCok; a++) ekle(s, a, -1, 0);
+      if (sonuc.length) return { toplam: sonuc.length, liste: sonuc };
+    }
+  }
+  const s0 = sureBul(q);   // yalnız sûre adı yazıldıysa sûrenin başı
+  if (s0 && !/[\u0600-\u06FF]/.test(q) && sureAdiSade[s0 - 1].startsWith(sadeTr(q).replace(/['’-]/g, "").trim()) && q.length >= 3) {
+    for (let a = 1; a < Math.min(veri.ar[s0].length, 6); a++) ekle(s0, a, -1, 0);
+  }
+  let toplam = sonuc.length;
+  if (/[\u0600-\u06FF]/.test(q)) {
+    const aq = sadeAr(q);
+    for (const d of dizin) if (d.ar.includes(aq)) { toplam++; if (sonuc.length < enCok) ekle(d.s, d.a, -1, 0); }
+  } else {
+    const tq = sadeTr(q);
+    for (const d of dizin) { const i = d.tr.indexOf(tq); if (i >= 0) { toplam++; if (sonuc.length < enCok) ekle(d.s, d.a, i, tq.length); } }
+  }
+  return { toplam, liste: sonuc };
+}
+const kirp = (t, n) => t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t;
+
 /* Levhaya yazılacak metin eki: drawText bunu kullanır */
 export function kuranEki(S) {
   const k = secim(S);
