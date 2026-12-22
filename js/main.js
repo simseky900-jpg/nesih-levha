@@ -106,11 +106,18 @@ $("#maden").addEventListener("click", e => {
 if (![...$("#font").options].some(o => o.value === S.font)) { S.font = "Amiri"; $("#font").value = "Amiri"; }
 
 /* --- yüzen küçük önizleme: ayarlar arasında aşağı inince levha köşede görünür --- */
-const mini = $("#mini"), miniCv = $("#miniCv");
+const mini = $("#mini"), miniCv = $("#miniCv"), ortam = $("#ortam");
 const miniGuncelle = () => {
   const w = 300, h = Math.round(300 * cv.height / cv.width);
   if (miniCv.width !== w || miniCv.height !== h) { miniCv.width = w; miniCv.height = h; }
   const c = miniCv.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(cv, 0, 0, w, h);
+  // levhanın arkasındaki renkli ışık: levhanın ebrusunun (ebru kapalıysa levhanın) küçük, bulanık bir kopyası;
+  // dikey levhanın yanlarındaki boşluğu levhanın kendi renkleriyle doldurur
+  const ow = 30, oh = Math.round(30 * cv.height / cv.width);
+  if (ortam.width !== ow || ortam.height !== oh) { ortam.width = ow; ortam.height = oh; }
+  ortam.getContext("2d").drawImage(sonEbru || cv, 0, 0, ow, oh);
+  // geniş ekranda levha sütunu levhanın kendi oranına göre daralır
+  cv.style.setProperty("--oran", (cv.height / cv.width).toFixed(4));
 };
 if ("IntersectionObserver" in window)
   new IntersectionObserver(([g]) => { mini.hidden = g.intersectionRatio > .25; if (mini.hidden) mini.classList.remove("buyuk"); }, { threshold: [0, .25, .5] }).observe(cv);
@@ -145,14 +152,22 @@ sekmeKutusu.addEventListener("keydown", e => {
   const t = sekmeler.find(s => s.id === ilk); if (t) bolumAc(t); }
 
 /* --- çizim --- */
-let kelimeListesi = [], hazirDosya = null, cizimNo = 0, hazirBekleyen = [];
-/* Levhayı verilen tuvale çizer. K: büyütme (önizleme 1, kaydetme 2), bolen: ebru inceliği */
-async function cizim(c, K, bolen) {
+let kelimeListesi = [], hazirDosya = null, cizimNo = 0, sonEbru = null;
+/* Levhayı verilen tuvale çizer. K: büyütme (önizleme 1, kaydetme 2), bolen: ebru inceliği.
+   Ebru arka planda hesaplanır; beklerken eski levha ekranda kalır. gecerli() yanlış dönerse
+   (bu arada başka bir ayar değiştiyse) çizim yapılmaz ve null döner. */
+async function cizim(c, K, bolen, gecerli = () => true) {
   const [W0, H0] = SIZES[S.ori], W = W0 * K, H = H0 * K;
+  let ebru = null;
+  if (S.ebru !== false) {
+    ebru = await makeEbru(W, H, S, bolen);
+    if (!ebru || !gecerli()) return null;
+  }
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   const x = c.getContext("2d");
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
-  if (S.ebru !== false) x.drawImage(makeEbru(W, H, S, bolen), 0, 0, W, H);
+  if (ebru) x.drawImage(ebru, 0, 0, W, H); else x.clearRect(0, 0, W, H);
+  if (c === cv) sonEbru = ebru;
   const A = drawFrame(x, W, H, S);
   zeminIslemesi(x, A, S);
   varakSusu(x, A, S);
@@ -163,31 +178,41 @@ async function cizim(c, K, bolen) {
 const KAYIT_K = 2;
 async function draw() {
   const no = ++cizimNo;
-  st.textContent = "Ebru atılıyor…";
-  hazirDosya = null;
-  await new Promise(r => setTimeout(r, 20)); // durum yazısı görünsün; rAF arka plan sekmesinde hiç çalışmayabilir
-
-  kelimeListesi = await cizim(cv, 1, 3);
+  hazirDosya = null; yuksek = null;
+  // ebru önbellekte değilse hesaplanırken bilgi ver (bir an sonra; hızlı biten çizimlerde yanıp sönmesin)
+  const bilgi = setTimeout(() => { if (no === cizimNo) st.textContent = "Ebru atılıyor…"; }, 150);
+  const sonuc = await cizim(cv, 1, 3, () => no === cizimNo);
+  clearTimeout(bilgi);
+  if (sonuc === null || no !== cizimNo) return;   // bu arada yeni bir ayar geldi
+  kelimeListesi = sonuc;
   kelimeChips();
   miniGuncelle();
   const [W, H] = SIZES[S.ori];
   st.textContent = `Kaydedilecek görsel: ${W * KAYIT_K}×${H * KAYIT_K} piksel · ${S.font}`;
-
-  // Kaydet'e basıldığında beklemeden paylaşılabilsin diye yüksek çözünürlüklü PNG şimdiden hazırlanır:
-  // iki kat büyük, ebru daha ince hesaplanmış (bulanık değil)
-  await new Promise(r => setTimeout(r, 900));   // ayar yaparken takılmasın: kısa bir duraksamadan sonra
-  if (no !== cizimNo) return;
-  const buyuk = document.createElement("canvas");
-  await cizim(buyuk, KAYIT_K, 2);
-  if (no !== cizimNo) return;
-  buyuk.toBlob(b => {
-    if (!b || no !== cizimNo) return;
-    hazirDosya = new File([b], "nesih-levha.png", { type: "image/png" });
-    hazirBekleyen.splice(0).forEach(f => f());
-  }, "image/png");
+  // kullanıcı bir süre dokunmazsa kaydetme dosyasını sessizce hazırla (ebru arka planda; ana iş parçacığı ~0,1 sn)
+  clearTimeout(onHazirlik);
+  onHazirlik = setTimeout(() => { if (no === cizimNo) dosyaHazir(); }, 1500);
 }
-/* yüksek çözünürlüklü dosya hazır olunca devam et */
-const dosyaHazir = () => hazirDosya ? Promise.resolve(hazirDosya) : new Promise(ok => hazirBekleyen.push(() => ok(hazirDosya)));
+let onHazirlik;
+/* Yüksek çözünürlüklü PNG yalnızca Kaydet ya da Tam boy istenince hazırlanır (eskiden her ayardan sonra
+   hazırlanıyordu ve telefonda arayüzü saniyelerce donduruyordu). İki kat büyük, ebru daha ince hesaplanmış. */
+let yuksek = null;   // { no, p }: o anki levhanın hazırlanmakta olan dosyası
+function dosyaHazir() {
+  if (hazirDosya) return Promise.resolve(hazirDosya);
+  if (yuksek && yuksek.no === cizimNo) return yuksek.p;
+  const no = cizimNo;
+  const p = (async () => {
+    const buyuk = document.createElement("canvas");
+    const r = await cizim(buyuk, KAYIT_K, 2, () => no === cizimNo);
+    if (r === null || no !== cizimNo) { if (yuksek && yuksek.no === no) yuksek = null; return dosyaHazir(); }   // ayar değişti: yeniden
+    const b = await new Promise(ok => buyuk.toBlob(ok, "image/png"));
+    const dosya = new File([b], "nesih-levha.png", { type: "image/png" });
+    if (no === cizimNo) hazirDosya = dosya;
+    return dosya;
+  })();
+  yuksek = { no, p };
+  return p;
+}
 
 let tm;
 const redraw = () => { save(); clearTimeout(tm); tm = setTimeout(draw, 120); };
@@ -247,7 +272,6 @@ $("#kHepsi").addEventListener("click", () => { S.kelime = {}; secili = -1; redra
    Telefonda paylaşma menüsü yalnızca dokunma anında açılabilir; dosya bu yüzden her çizimden sonra hazırlanır.
    Telefonda "PNG olarak kaydet" tam ekran bir pencere açar: Paylaş (Fotoğraflara kaydet), Dosya olarak indir,
    ya da görsele uzun basıp kaydetme. Her düğme yeni bir dokunuş olduğundan tekrar tekrar çalışır. */
-const pngDosyasi = () => hazirDosya;
 const ov = $("#ov"), ovYazi = $("#ovYazi");
 const UZUN_BAS = "Ya da görsele uzun basıp “Fotoğraflara ekle / Resmi kaydet”i seçin.";
 let ovUrl = null;
@@ -351,7 +375,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v13";
+const SURUM = "v14";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
