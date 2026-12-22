@@ -358,7 +358,10 @@ function dosyaHazir() {
     const r = await cizim(buyuk, KAYIT_K, 2, () => no === cizimNo);
     if (r === null || no !== cizimNo) { if (yuksek && yuksek.no === no) yuksek = null; return dosyaHazir(); }   // ayar değişti: yeniden
     const b = await new Promise(ok => buyuk.toBlob(ok, "image/png"));
-    const dosya = new File([b], mesajMi() ? "mesaj-karti.png" : "nesih-levha.png", { type: "image/png" });
+    // her kayda ayrı ad: aynı ad olunca telefon her seferinde "dosya zaten var" diye soruyor
+    const z = new Date(), iki = n => String(n).padStart(2, "0");
+    const ek = `${z.getFullYear()}${iki(z.getMonth() + 1)}${iki(z.getDate())}-${iki(z.getHours())}${iki(z.getMinutes())}${iki(z.getSeconds())}`;
+    const dosya = new File([b], (mesajMi() ? "mesaj-karti-" : "nesih-levha-") + ek + ".png", { type: "image/png" });
     if (no === cizimNo) hazirDosya = dosya;
     return dosya;
   })();
@@ -431,7 +434,10 @@ let ovUrl = null;
 /* Kaydetme penceresi: önce önizleme görünür, yüksek çözünürlüklü görsel hazır olunca onunla değişir */
 const tamBoyAc = async () => {
   $("#ovImg").src = cv.toDataURL("image/png");
-  if (!ov.classList.contains("on")) oncekiOdak = document.activeElement;
+  if (!ov.classList.contains("on")) {
+    oncekiOdak = document.activeElement;
+    if (!ovGecmis()) try { history.pushState({ ov: 1 }, ""); } catch (e) {}
+  }
   ov.classList.add("on"); $("#ovKapat").focus();
   for (const b of ["#ovPaylas", "#ovIndir"]) $(b).disabled = true;
   ovYazi.textContent = "Yüksek çözünürlüklü görsel hazırlanıyor…";
@@ -444,7 +450,14 @@ const tamBoyAc = async () => {
   ovYazi.textContent = matchMedia("(pointer:coarse)").matches ? UZUN_BAS : "Sağ tıklayıp “Resmi farklı kaydet” de diyebilirsiniz.";
 };
 let oncekiOdak = null;
-const kapat = () => { if (!ov.classList.contains("on")) return; ov.classList.remove("on"); oncekiOdak?.focus?.(); };
+/* Telefonun geri tuşu pencereyi kapatsın, uygulamadan çıkmasın: pencere açılınca geçmişe bir adım eklenir */
+const ovGecmis = () => history.state && history.state.ov;
+const kapat = () => {
+  if (!ov.classList.contains("on")) return;
+  if (ovGecmis()) { history.back(); return; }   // popstate kapatır
+  ov.classList.remove("on"); oncekiOdak?.focus?.();
+};
+addEventListener("popstate", () => { if (ov.classList.contains("on") && !ovGecmis()) { ov.classList.remove("on"); oncekiOdak?.focus?.(); } });
 ov.addEventListener("click", e => { if (e.target === ov) kapat(); });   // yalnızca boş alana dokununca kapanır
 $("#ovKapat").addEventListener("click", kapat);
 addEventListener("keydown", e => { if (e.key === "Escape") kapat(); });
@@ -528,7 +541,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v18";
+const SURUM = "v19";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
