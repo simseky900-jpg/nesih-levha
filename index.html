@@ -22,7 +22,8 @@
 <main class="work">
 <header class="bas">
 <h1>Nesih Levha Atölyesi</h1>
-<p class="sub">Metni yazın ya da hazır bir ibare seçin; levha ebru pervazı, altın cetveli ve tezhibiyle aharlı kâğıda nesih hattıyla dizilsin.</p>
+<p class="sub sadece-levha">Metni yazın ya da hazır bir ibare seçin; levha ebru pervazı, altın cetveli ve tezhibiyle aharlı kâğıda nesih hattıyla dizilsin.</p>
+<p class="sub sadece-mesaj">Cuma ve kandil mesajınızı yazın ya da hazırlardan seçin; güzel yazı harfleriyle kart ya da süslü levha olarak kaydedin.</p>
 </header>
 
 <section class="stage" aria-label="Levha önizlemesi">
@@ -36,16 +37,35 @@
 </section>
 
 <div class="ctl">
+<div class="seg mod" id="mod" role="group" aria-label="Ne hazırlıyorsunuz?">
+<button class="chip" data-m="levha">Hat levhası</button><button class="chip" data-m="mesaj">Kandil / Cuma mesajı</button></div>
 <div class="seg sekmeler cam" id="sekmeler" role="tablist" aria-label="Ayar bölümleri">
 <button role="tab" id="t-metin" aria-controls="p-metin" aria-selected="true">Metin</button>
 <button role="tab" id="t-levha" aria-controls="p-levha" aria-selected="false" tabindex="-1">Levha</button>
-<button role="tab" id="t-hat" aria-controls="p-hat" aria-selected="false" tabindex="-1">Hat</button>
+<button role="tab" id="t-hat" aria-controls="p-hat" aria-selected="false" tabindex="-1"><span class="sadece-levha">Hat</span><span class="sadece-mesaj">Yazı</span></button>
 <button role="tab" id="t-sus" aria-controls="p-sus" aria-selected="false" tabindex="-1">Süsleme</button>
-<button role="tab" id="t-kelime" aria-controls="p-kelime" aria-selected="false" tabindex="-1">Kelime</button>
+<button role="tab" class="sadece-levha" id="t-kelime" aria-controls="p-kelime" aria-selected="false" tabindex="-1">Kelime</button>
 </div>
 
 <!-- METİN -->
 <section class="panel" id="p-metin" role="tabpanel" aria-labelledby="t-metin">
+<div class="sadece-mesaj">
+<h2 class="baslik">Ne için?</h2>
+<div class="chips" id="mKats" role="group" aria-label="Mesaj türü"></div>
+<h2 class="baslik">Hazır mesajlar</h2>
+<div class="chips" id="mHazir"></div>
+<h2 class="baslik"><label for="mBaslik">Başlık</label></h2>
+<div class="kart"><input type="text" id="mBaslik" placeholder="Örn. Hayırlı Cumalar"></div>
+<h2 class="baslik"><label for="mMetin">Mesaj</label></h2>
+<div class="kart"><textarea id="mMetin" rows="4" placeholder="Mesajınızı yazın"></textarea></div>
+<h2 class="baslik"><label for="mImza">İmza</label></h2>
+<div class="kart"><input type="text" id="mImza" placeholder="Örn. Ayşe ve ailesi"></div>
+<p class="dip">İsteğe bağlı; sağ alta yazılır.</p>
+<h2 class="baslik">Üstte Arapça ibare</h2>
+<div class="seg" id="mIbare" role="group" aria-label="Üstte Arapça ibare">
+<button class="chip" data-v="yok">Yok</button><button class="chip" data-v="besmele">Besmele</button><button class="chip" data-v="bismihi">Bismihî Teâlâ</button></div>
+</div>
+<div class="sadece-levha">
 <h2 class="baslik"><label for="txt">Arap harfli metin</label></h2>
 <div class="kart"><textarea id="txt" dir="rtl" lang="ar" spellcheck="false"></textarea></div>
 <p class="dip">Her satır levhada ayrı bir satır olur.</p>
@@ -60,6 +80,7 @@
 <div class="kart"><textarea id="lat" rows="2" placeholder="Örn. Sabreden derviş muradına ermiş"></textarea></div>
 <div class="acts"><button class="btn tinted" id="trBtn">Osmanlıcaya çevir</button></div>
 <p class="dip" id="trSt">Çeviri hazırlanıyor…</p>
+</div>
 </div>
 </section>
 
@@ -76,6 +97,7 @@
 </div>
 <p class="dip">%100, yazının levhaya sığan en büyük hâlidir.</p>
 
+<div class="sadece-levha">
 <h2 class="baslik">Satır düzeni</h2>
 <div class="seg" id="duzen" role="group" aria-label="Satır düzeni">
 <button class="chip" data-d="oto">Otomatik</button><button class="chip" data-d="tek">Tek</button><button class="chip" data-d="iki">İki</button><button class="chip" data-d="uc">Üç</button><button class="chip" data-d="siir">Şiir</button></div>
@@ -85,15 +107,28 @@
 <button class="satir" id="yaslaBtn" aria-pressed="true"><span>İki yana yasla <small>keşide</small></span><span class="anahtar" aria-hidden="true"></span></button>
 <button class="satir" id="cetvelBtn" aria-pressed="false"><span>Satır cetveli <small>altın çizgi</small></span><span class="anahtar" aria-hidden="true"></span></button>
 </div>
+</div>
+<div class="sus-levha">
 
 <h2 class="baslik">Sayfa tipi</h2>
 <div class="seg" id="sayfa" role="group" aria-label="Sayfa tipi">
-<button class="chip" data-s="duz">Düz</button><button class="chip" data-s="semse">Şemseli</button><button class="chip" data-s="kita">Kıt'a</button></div>
-<p class="dip">Kıt'a: üstte bir satır, altta iki koltuk.</p>
+<button class="chip" data-s="duz">Düz</button><button class="chip" data-s="semse">Şemseli</button><button class="chip sadece-levha" data-s="kita">Kıt'a</button></div>
+<p class="dip sadece-levha">Kıt'a: üstte bir satır, altta iki koltuk.</p>
+</div>
 </section>
 
 <!-- HAT -->
 <section class="panel" id="p-hat" role="tabpanel" aria-labelledby="t-hat" hidden>
+<div class="sadece-mesaj">
+<div class="kart liste">
+<label class="satir secim" for="mBasFont"><span>Başlık yazısı</span><select id="mBasFont"></select></label>
+<label class="satir secim" for="mMetFont"><span>Mesaj yazısı</span><select id="mMetFont"></select></label>
+</div>
+<h2 class="baslik">Başlık rengi</h2>
+<div class="chips" id="mBasRenk" role="group" aria-label="Başlık rengi"></div>
+<p class="dip">Otomatik: sade kartta temanın rengi, levhada lacivert (koyu kâğıtta altın).</p>
+</div>
+<div class="sadece-levha">
 <div class="kart liste">
 <label class="satir secim" for="font"><span>Yazı tipi</span><select id="font">
 <option value="Amiri">Amiri (klasik nesih)</option>
@@ -108,10 +143,25 @@
 <h2 class="baslik"><label for="sig">Ketebe / imza</label></h2>
 <div class="kart"><input type="text" id="sig" dir="auto" placeholder="Örn. كتبه الفقير ١٤٤٨"></div>
 <p class="dip">İsteğe bağlı; levhanın sol altına yazılır.</p>
+</div>
 </section>
 
 <!-- SÜSLEME -->
 <section class="panel" id="p-sus" role="tabpanel" aria-labelledby="t-sus" hidden>
+<div class="sadece-mesaj">
+<h2 class="baslik">Görünüm</h2>
+<div class="seg" id="mGorunum" role="group" aria-label="Mesaj kartının görünümü">
+<button class="chip" data-v="kart">Sade kart</button><button class="chip" data-v="levha">Süslü levha</button></div>
+<p class="dip">Süslü levha: ebru pervaz, tezhip ve aharlı kâğıt; ayarları aşağıda.</p>
+</div>
+<div class="sus-kart">
+<h2 class="baslik">Renk teması</h2>
+<div class="chips" id="mTema" role="group" aria-label="Renk teması"></div>
+<h2 class="baslik">Motif</h2>
+<div class="seg" id="mMotif" role="group" aria-label="Motif">
+<button class="chip" data-v="hilal">Hilal</button><button class="chip" data-v="kandil">Kandil</button><button class="chip" data-v="cami">Cami</button><button class="chip" data-v="yildiz">Yıldız</button><button class="chip" data-v="yok">Yok</button></div>
+</div>
+<div class="sus-levha">
 <h2 class="baslik">Levhada neler olsun?</h2>
 <div class="kart liste" id="parca" role="group" aria-label="Levha parçaları">
 <button class="satir chip" data-k="ebru"><span>Ebru pervaz</span><span class="anahtar" aria-hidden="true"></span></button>
@@ -151,6 +201,7 @@
 <div class="seg" id="maden" role="group" aria-label="Maden">
 <button class="chip" data-m="altin">Altın</button><button class="chip" data-m="sim">Gümüş</button></div>
 <p class="dip">İlk kutu bordür zeminidir, diğerleri çiçek ve tığ uçlarının renkleri. Değiştirince tezhip “Özel”e geçer.</p>
+</div>
 </section>
 
 <!-- KELİME -->
