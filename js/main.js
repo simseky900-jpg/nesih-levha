@@ -5,6 +5,7 @@ import { drawFrame } from "./tezhip.js";
 import { zeminIslemesi, sayfaDuzeni, varakSusu } from "./isleme.js";
 import { drawText } from "./yazi.js";
 import { osmanlicaya } from "./ceviri.js";
+import { MESAJ_KATEGORILERI, MESAJLAR, BASLIK_FONTLARI, METIN_FONTLARI, BASLIK_RENKLERI, KART_TEMALARI, kartCiz, mesajYaz, mesajFontlariniYukle, levhaRenkleri } from "./mesaj.js";
 
 const cv = $("#cv"), ctx = cv.getContext("2d"), st = $("#st");
 const hepsi = s => document.querySelectorAll(s);
@@ -50,12 +51,16 @@ $("#tezhipler").addEventListener("click", e => { const b = e.target.closest(".ch
 const ALANLAR = [["#font", "font"], ["#pat", "pat"], ["#kagit", "kagit"], ["#isleme", "isleme"]];
 for (const [id, k] of ALANLAR) $(id).value = S[k];
 $("#txt").value = S.txt; $("#hrk").checked = S.hrk; $("#sig").value = S.sig;
-$("#size").value = S.size; $("#sizeV").textContent = "%" + S.size;
+/* hat levhası ya da mesaj kartı: her birinin kendi biçimi ve yazı boyu var */
+function mesajMi() { return S.mod === "mesaj"; }
+function oriAl() { return mesajMi() ? S.mOri : S.ori; }
+function boyAlani() { return mesajMi() ? "mBoy" : "size"; }
+$("#size").value = S[boyAlani()]; $("#sizeV").textContent = "%" + S[boyAlani()];
 const durumlar = () => {
-  basili("#oris .chip", b => b.dataset.o === S.ori);
-  $("#telefonIpucu").hidden = S.ori !== "telefon";
+  basili("#oris .chip", b => b.dataset.o === oriAl());
+  $("#telefonIpucu").hidden = oriAl() !== "telefon";
   basili("#duzen .chip", b => b.dataset.d === S.duzen);
-  basili("#sayfa .chip", b => b.dataset.s === S.sayfa);
+  basili("#sayfa .chip", b => b.dataset.s === (mesajMi() && S.sayfa === "kita" ? "duz" : S.sayfa));
   $("#yaslaBtn").setAttribute("aria-pressed", String(S.yasla));
   $("#cetvelBtn").setAttribute("aria-pressed", String(!!S.cetvel));
   basili("#maden .chip", b => b.dataset.m === S.ozelTz.maden);
@@ -143,13 +148,60 @@ function bolumAc(t, odak) {
 }
 sekmeKutusu.addEventListener("click", e => { const t = e.target.closest("[role=tab]"); if (t) bolumAc(t); });
 sekmeKutusu.addEventListener("keydown", e => {
-  const i = sekmeler.indexOf(document.activeElement); if (i < 0) return;
-  const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: sekmeler.length - 1 }[e.key];
+  const gorunen = sekmeler.filter(s => s.offsetParent !== null);   // mesaj kartında Kelime sekmesi yok
+  const i = gorunen.indexOf(document.activeElement); if (i < 0) return;
+  const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: gorunen.length - 1 }[e.key];
   if (n == null) return;
-  e.preventDefault(); bolumAc(sekmeler[(n + sekmeler.length) % sekmeler.length], true);
+  e.preventDefault(); bolumAc(gorunen[(n + gorunen.length) % gorunen.length], true);
 });
 { let ilk = null; try { ilk = sessionStorage.getItem("nesihBolum"); } catch (e) {}
   const t = sekmeler.find(s => s.id === ilk); if (t) bolumAc(t); }
+
+/* --- mesaj kartı (kandil ve cuma mesajları) --- */
+secenekler("#mBasFont", Object.keys(BASLIK_FONTLARI)); secenekler("#mMetFont", Object.keys(METIN_FONTLARI));
+if (!BASLIK_FONTLARI[S.mBasFont]) S.mBasFont = "Great Vibes";
+if (!METIN_FONTLARI[S.mMetFont]) S.mMetFont = "Cormorant Garamond";
+$("#mBasFont").value = S.mBasFont; $("#mMetFont").value = S.mMetFont;
+for (const k of ["mBasFont", "mMetFont"]) $("#" + k).addEventListener("change", e => { S[k] = e.target.value; redraw(); });
+for (const k of ["mBaslik", "mMetin", "mImza"]) {
+  $("#" + k).value = S[k];
+  $("#" + k).addEventListener("input", e => { S[k] = e.target.value; mHazirCiz(); redraw(); });
+}
+$("#mKats").innerHTML = MESAJ_KATEGORILERI.map(k => `<button class="chip" data-k="${esc(k)}">${esc(k)}</button>`).join("");
+const kisalt = t => t.length > 46 ? t.slice(0, 44).replace(/\s+\S*$/, "") + "…" : t;
+function mHazirCiz() {
+  basili("#mKats .chip", b => b.dataset.k === S.mKat);
+  $("#mHazir").innerHTML = MESAJLAR.map((m, i) => m[0] === S.mKat
+    ? `<button class="chip uzun" data-i="${i}" aria-pressed="${m[1] === S.mBaslik && m[2] === S.mMetin}">${esc(kisalt(m[2]))}</button>` : "").join("");
+}
+mHazirCiz();
+$("#mKats").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.mKat = b.dataset.k; mHazirCiz(); save(); });
+$("#mHazir").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  const m = MESAJLAR[+b.dataset.i]; S.mBaslik = m[1]; S.mMetin = m[2];
+  $("#mBaslik").value = m[1]; $("#mMetin").value = m[2]; mHazirCiz(); redraw();
+});
+$("#mTema").innerHTML = Object.entries(KART_TEMALARI).map(([ad, k]) =>
+  `<button class="chip" data-v="${esc(ad)}"><span class="sw"><i style="background:linear-gradient(${k.zemin[0]},${k.zemin[1]});width:22px"></i></span>${esc(ad)}</button>`).join("");
+$("#mBasRenk").innerHTML = Object.entries(BASLIK_RENKLERI).map(([ad, v]) =>
+  `<button class="chip" data-v="${esc(ad)}">${v === "oto" ? "" : `<span class="sw"><i style="background:${v === "altin" ? MADEN_RENK.altin : v};width:16px"></i></span>`}${esc(ad)}</button>`).join("");
+const M_SECIMLER = [["#mIbare", "mIbare"], ["#mGorunum", "mGorunum"], ["#mMotif", "mMotif"], ["#mTema", "mTema"], ["#mBasRenk", "mBasRenk"]];
+function mDurum() {
+  for (const [id, alan] of M_SECIMLER) basili(id + " .chip", b => b.dataset.v === S[alan]);
+  document.body.dataset.gorunum = S.mGorunum;
+}
+for (const [id, alan] of M_SECIMLER) $(id).addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S[alan] = b.dataset.v; mDurum(); redraw(); });
+
+/* mod geçişi: hat levhası ya da mesaj kartı */
+function modUygula() {
+  document.body.dataset.mod = S.mod;
+  basili("#mod .chip", b => b.dataset.m === S.mod);
+  $("#size").value = S[boyAlani()]; $("#sizeV").textContent = "%" + S[boyAlani()];
+  if (mesajMi() && $("#t-kelime").getAttribute("aria-selected") === "true") bolumAc($("#t-metin"));
+  mDurum(); durumlar();
+}
+$("#mod").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b || S.mod === b.dataset.m) return; S.mod = b.dataset.m; modUygula(); redraw(); });
+modUygula();
 
 /* --- çizim --- */
 let kelimeListesi = [], hazirDosya = null, cizimNo = 0, sonEbru = null;
@@ -157,9 +209,13 @@ let kelimeListesi = [], hazirDosya = null, cizimNo = 0, sonEbru = null;
    Ebru arka planda hesaplanır; beklerken eski levha ekranda kalır. gecerli() yanlış dönerse
    (bu arada başka bir ayar değiştiyse) çizim yapılmaz ve null döner. */
 async function cizim(c, K, bolen, gecerli = () => true) {
-  const [W0, H0] = SIZES[S.ori], W = W0 * K, H = H0 * K;
+  // mesaj kartında levha ayarları mesajın biçimiyle kullanılır; ketebe ve kıt'a yok
+  const mesaj = mesajMi(), kart = mesaj && S.mGorunum === "kart";
+  const V = mesaj ? { ...S, ori: S.mOri, sig: "", sayfa: S.sayfa === "semse" ? "semse" : "duz" } : S;
+  const [W0, H0] = SIZES[V.ori], W = W0 * K, H = H0 * K;
+  if (mesaj) { await mesajFontlari(); if (!gecerli()) return null; }
   let ebru = null;
-  if (S.ebru !== false) {
+  if (!kart && S.ebru !== false) {
     ebru = await makeEbru(W, H, S, bolen);
     if (!ebru || !gecerli()) return null;
   }
@@ -168,13 +224,19 @@ async function cizim(c, K, bolen, gecerli = () => true) {
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
   if (ebru) x.drawImage(ebru, 0, 0, W, H); else x.clearRect(0, 0, W, H);
   if (c === cv) sonEbru = ebru;
-  const A = drawFrame(x, W, H, S);
-  zeminIslemesi(x, A, S);
-  varakSusu(x, A, S);
-  const kutular = sayfaDuzeni(x, A, S);
+  if (kart) { const k = kartCiz(x, W, H, S); return mesajYaz(x, S, k.kutu, basRengi(k.renk), k.akis); }
+  const A = drawFrame(x, W, H, V);
+  zeminIslemesi(x, A, V);
+  varakSusu(x, A, V);
+  const kutular = sayfaDuzeni(x, A, V);
   A.kosebentler();
+  if (mesaj) return mesajYaz(x, S, kutular[0], basRengi(levhaRenkleri(S, A.koyu)), null);
   return drawText(x, S, A, kutular);
 }
+/* seçilen başlık rengi temanınkinin yerine geçer */
+const basRengi = r => { const c = BASLIK_RENKLERI[S.mBasRenk]; return c && c !== "oto" ? { ...r, bas: c } : r; };
+/* mesaj yazı tiplerini (Türkçe harfleriyle) çizimden önce yükle: yarıda başka bir çizim araya girmesin */
+const mesajFontlari = () => document.fonts.ready.then(() => mesajFontlariniYukle(S));
 const KAYIT_K = 2;
 async function draw() {
   const no = ++cizimNo;
@@ -187,8 +249,8 @@ async function draw() {
   kelimeListesi = sonuc;
   kelimeChips();
   miniGuncelle();
-  const [W, H] = SIZES[S.ori];
-  st.textContent = `Kaydedilecek görsel: ${W * KAYIT_K}×${H * KAYIT_K} piksel · ${S.font}`;
+  const [W, H] = SIZES[oriAl()];
+  st.textContent = `Kaydedilecek görsel: ${W * KAYIT_K}×${H * KAYIT_K} piksel · ${mesajMi() ? S.mBasFont : S.font}`;
   // kullanıcı bir süre dokunmazsa kaydetme dosyasını sessizce hazırla (ebru arka planda; ana iş parçacığı ~0,1 sn)
   clearTimeout(onHazirlik);
   onHazirlik = setTimeout(() => { if (no === cizimNo) dosyaHazir(); }, 1500);
@@ -206,7 +268,7 @@ function dosyaHazir() {
     const r = await cizim(buyuk, KAYIT_K, 2, () => no === cizimNo);
     if (r === null || no !== cizimNo) { if (yuksek && yuksek.no === no) yuksek = null; return dosyaHazir(); }   // ayar değişti: yeniden
     const b = await new Promise(ok => buyuk.toBlob(ok, "image/png"));
-    const dosya = new File([b], "nesih-levha.png", { type: "image/png" });
+    const dosya = new File([b], mesajMi() ? "mesaj-karti.png" : "nesih-levha.png", { type: "image/png" });
     if (no === cizimNo) hazirDosya = dosya;
     return dosya;
   })();
@@ -223,12 +285,13 @@ $("#sig").addEventListener("input", e => { S.sig = e.target.value; redraw(); });
 const chipGrubu = (id, attr, alan) => $(id).addEventListener("click", e => {
   const b = e.target.closest(".chip"); if (!b) return; S[alan] = b.dataset[attr]; durumlar(); redraw();
 });
-chipGrubu("#oris", "o", "ori"); chipGrubu("#duzen", "d", "duzen"); chipGrubu("#sayfa", "s", "sayfa");
+$("#oris").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S[mesajMi() ? "mOri" : "ori"] = b.dataset.o; durumlar(); redraw(); });
+chipGrubu("#duzen", "d", "duzen"); chipGrubu("#sayfa", "s", "sayfa");
 $("#yaslaBtn").addEventListener("click", () => { S.yasla = !S.yasla; durumlar(); redraw(); });
 $("#tigTur").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.tigTur = b.dataset.t; if (!S.tig) S.tig = true; durumlar(); redraw(); });
 $("#parca").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S[b.dataset.k] = !S[b.dataset.k]; durumlar(); redraw(); });
 $("#cetvelBtn").addEventListener("click", () => { S.cetvel = !S.cetvel; durumlar(); redraw(); });
-$("#size").addEventListener("input", e => { S.size = +e.target.value; $("#sizeV").textContent = "%" + S.size; redraw(); });
+$("#size").addEventListener("input", e => { S[boyAlani()] = +e.target.value; $("#sizeV").textContent = "%" + e.target.value; redraw(); });
 $("#hrk").addEventListener("change", e => { S.hrk = e.target.checked; redraw(); });
 $("#kats").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.kat = b.dataset.k; presetChips(); save(); });
 $("#presets").addEventListener("click", e => {
@@ -296,7 +359,7 @@ ov.addEventListener("click", e => { if (e.target === ov) kapat(); });   // yaln�
 $("#ovKapat").addEventListener("click", kapat);
 addEventListener("keydown", e => { if (e.key === "Escape") kapat(); });
 const indir = dosya => {
-  const a = document.createElement("a"); a.href = URL.createObjectURL(dosya); a.download = "nesih-levha.png";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(dosya); a.download = dosya.name || "nesih-levha.png";
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
 $("#ovIndir").addEventListener("click", () => { if (!hazirDosya) return; indir(hazirDosya); ovYazi.textContent = "İndirme başlatıldı. Açılmadıysa görsele uzun basın."; });
@@ -313,7 +376,7 @@ $("#dl").addEventListener("click", async () => {
   if (!hazirDosya) st.textContent = "Yüksek çözünürlüklü görsel hazırlanıyor…";
   const dosya = await dosyaHazir();
   if (dls) {
-    dls.save({ filename: "nesih-levha.png", data: dosya })
+    dls.save({ filename: dosya.name, data: dosya })
       .then(() => { st.textContent = "Levha kaydedildi."; })
       .catch(() => { st.textContent = "Kaydedilmedi; “Görseli tam boy aç” ile de kaydedebilirsiniz."; });
     return;
@@ -375,7 +438,7 @@ ${src}`,
 document.fonts.ready.then(draw);
 
 /* Telefona kurulan uygulama (PWA): dosyaları önbelleğe alıp internetsiz çalıştırır. Yalnızca http(s) üzerinden açılınca. */
-const SURUM = "v14";
+const SURUM = "v15";
 const surumYeri = document.querySelector("#surum");
 if (surumYeri) surumYeri.textContent = "Sürüm " + SURUM;
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.claude) {
