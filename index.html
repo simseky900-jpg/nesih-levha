@@ -26,9 +26,9 @@
 </header>
 
 <section class="stage" aria-label="Levha önizlemesi">
-<div class="paspartu"><canvas id="cv" width="1200" height="1600" role="img" aria-label="Hat levhası. Tam boy açmak için dokunun."></canvas></div>
+<div class="paspartu"><canvas id="ortam" width="30" height="40" aria-hidden="true"></canvas><canvas id="cv" width="1200" height="1600" role="img" aria-label="Hat levhası. Tam boy açmak için dokunun."></canvas></div>
 <div class="status" id="st" role="status">Levha hazırlanıyor…</div>
-<div class="bar" role="toolbar" aria-label="Levha işlemleri">
+<div class="bar cam" role="toolbar" aria-label="Levha işlemleri">
 <button class="btn plain" id="newEbru">Yeni ebru</button>
 <button class="btn tinted" id="open">Tam boy</button>
 <button class="btn prominent" id="dl">Kaydet</button>
@@ -36,7 +36,7 @@
 </section>
 
 <div class="ctl">
-<div class="seg sekmeler" id="sekmeler" role="tablist" aria-label="Ayar bölümleri">
+<div class="seg sekmeler cam" id="sekmeler" role="tablist" aria-label="Ayar bölümleri">
 <button role="tab" id="t-metin" aria-controls="p-metin" aria-selected="true">Metin</button>
 <button role="tab" id="t-levha" aria-controls="p-levha" aria-selected="false" tabindex="-1">Levha</button>
 <button role="tab" id="t-hat" aria-controls="p-hat" aria-selected="false" tabindex="-1">Hat</button>
@@ -171,7 +171,7 @@
 </div>
 </main>
 
-<div class="mini" id="mini" hidden><canvas id="miniCv" width="300" height="400" role="img" aria-label="Levha önizlemesi (büyütmek için dokunun)"></canvas><span><button id="miniUst">Levhaya git</button></span></div>
+<div class="mini cam" id="mini" hidden><canvas id="miniCv" width="300" height="400" role="img" aria-label="Levha önizlemesi (büyütmek için dokunun)"></canvas><span><button id="miniUst">Levhaya git</button></span></div>
 
 <footer class="alt">Ebru her seferinde tarayıcıda yeniden “atılır”; aynı deseni korumak için “Yeni ebru”ya basmayın. Kaydedilen PNG, önizlemenin iki katı çözünürlüktedir. <span id="surum"></span></footer>
 
