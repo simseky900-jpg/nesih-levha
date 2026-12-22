@@ -1,11 +1,13 @@
 /* Uygulamayı internetsiz de çalıştırır.
    İnternet varken her dosyayı önce sunucudan alır (en yeni sürüm gelir) ve önbelleği tazeler;
    internet yoksa önbellekteki kopyayı verir. Bir dosya değiştiğinde SURUM'ü ve main.js'teki SURUM'ü artırın. */
-const SURUM = "nesih-levha-v15";
+const SURUM = "nesih-levha-v16";
 const DOSYALAR = [
   "./", "index.html", "manifest.webmanifest",
   "css/style.css", "css/fonts.css",
-  "js/state.js", "js/ebru.js", "js/tezhip.js", "js/isleme.js", "js/yazi.js", "js/ceviri.js", "js/mesaj.js", "js/main.js",
+  "js/state.js", "js/ebru.js", "js/tezhip.js", "js/isleme.js", "js/kuran.js", "js/yazi.js", "js/ceviri.js", "js/mesaj.js", "js/hadis.js", "js/main.js",
+  // Kur'an metni ve meal (yaklaşık 2,3 MB; sıkıştırılmış olarak çok daha az iner)
+  "data/kuran.txt", "data/meal.txt",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
   "fonts/Amiri-400-arabic.woff2", "fonts/Amiri-400-latin.woff2", "fonts/Amiri-400-latin-ext.woff2",
   "fonts/Amiri-700-latin.woff2", "fonts/Amiri-700-latin-ext.woff2",
@@ -31,8 +33,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  const yaziTipi = req.url.endsWith(".woff2") || req.url.endsWith(".ttf") || req.url.endsWith(".png");
-  // yazı tipleri ve ikonlar değişmez: önbellekten; diğerleri: önce ağ, yoksa önbellek
+  const yaziTipi = /\.(woff2|ttf|png)$/.test(req.url) || /\/data\/[^/]+\.txt$/.test(req.url);
+  // yazı tipleri, ikonlar ve Kur'an metni değişmez: önbellekten; diğerleri: önce ağ, yoksa önbellek
   if (yaziTipi) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req)));
     return;
