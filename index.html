@@ -66,6 +66,37 @@
 <button class="chip" data-v="yok">Yok</button><button class="chip" data-v="besmele">Besmele</button><button class="chip" data-v="bismihi">Bismihî Teâlâ</button></div>
 </div>
 <div class="sadece-levha">
+<div class="seg mod" id="kaynakSec" role="group" aria-label="Metnin kaynağı">
+<button class="chip" data-k="metin">Kendi metnim</button><button class="chip" data-k="kuran">Kur'an-ı Kerim</button><button class="chip" data-k="hadis">Hadis</button></div>
+
+<div class="kaynak-kuran">
+<div class="kart liste">
+<label class="satir secim" for="sure"><span>Sûre</span><select id="sure"></select></label>
+<label class="satir secim" for="a1"><span>İlk ayet</span><select id="a1"></select></label>
+<label class="satir secim" for="a2"><span>Son ayet</span><select id="a2"></select></label>
+<button class="satir" id="besmeleBtn" aria-pressed="true"><span>Sûre başında besmele</span><span class="anahtar" aria-hidden="true"></span></button>
+</div>
+<p class="dip" id="kuranDurum">Kur'an metni yükleniyor…</p>
+<h2 class="baslik">Hazır seçimler</h2>
+<div class="chips" id="hazirAyet"></div>
+<h2 class="baslik">Meal</h2>
+<div class="seg" id="mealSec" role="group" aria-label="Meal">
+<button class="chip" data-v="ayet">Her ayetin altında</button><button class="chip" data-v="alt">Altta toplu</button><button class="chip" data-v="yok">Yok</button></div>
+<h2 class="baslik">Ayet durağı</h2>
+<div class="seg" id="durakSec" role="group" aria-label="Ayet durağı">
+<button class="chip" data-v="altin">Altın gül</button><button class="chip" data-v="tigli">Tığlı</button><button class="chip" data-v="renkli">Renkli</button><button class="chip" data-v="nokta">Nokta</button></div>
+<p class="dip">Kur'an metni: <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil Projesi</a> (değiştirilmeden). Meal: Diyanet Vakfı meali (Tanzil). Hepsi uygulamanın içinde; internetsiz çalışır.</p>
+</div>
+
+<div class="kaynak-hadis">
+<div class="chips" id="hadisler"></div>
+<div class="kart liste">
+<button class="satir" id="hadisTrBtn" aria-pressed="true"><span>Türkçesini altına yaz</span><span class="anahtar" aria-hidden="true"></span></button>
+</div>
+<p class="dip">Arapçası Buhârî, Müslim ve Tirmizî metinlerinden harfi harfine alındı (hadith-api derlemesi); Türkçesi oradaki tercümelerden sadeleştirildi.</p>
+</div>
+
+<div class="kaynak-metin">
 <h2 class="baslik"><label for="txt">Arap harfli metin</label></h2>
 <div class="kart"><textarea id="txt" dir="rtl" lang="ar" spellcheck="false"></textarea></div>
 <p class="dip">Her satır levhada ayrı bir satır olur.</p>
@@ -80,6 +111,7 @@
 <div class="kart"><textarea id="lat" rows="2" placeholder="Örn. Sabreden derviş muradına ermiş"></textarea></div>
 <div class="acts"><button class="btn tinted" id="trBtn">Osmanlıcaya çevir</button></div>
 <p class="dip" id="trSt">Çeviri hazırlanıyor…</p>
+</div>
 </div>
 </div>
 </section>
