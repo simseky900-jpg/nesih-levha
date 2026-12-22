@@ -215,7 +215,7 @@ export function mesajFontlariniYukle(S) {
 export async function mesajYaz(ctx, S, kutu, renk, akis) {
   const baslik = (S.mBaslik || "").trim(), metin = (S.mMetin || "").trim(), imza = (S.mImza || "").trim(), ibare = IBARELER[S.mIbare] || "";
   const bf = S.mBasFont, mf = S.mMetFont;
-  await mesajFontlariniYukle(S);
+  // yazı tipleri çizimden önce main.js'te yüklenir (mesajFontlari); burada beklenirse araya giren çizimin üstüne yazılır
 
   const W = kutu.x1 - kutu.x0, H = kutu.y1 - kutu.y0, cx = (kutu.x0 + kutu.x1) / 2;
   // s: mesaj yazısının boyu; diğer her şey ona göre
