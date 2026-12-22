@@ -166,7 +166,12 @@ export const S = {
   seed: 7, size: 100, yasla: true, duzen: "oto", tz: "Lâcivert-altın", kagit: "Aharlı krem", isleme: "yok", sayfa: "duz",
   kat: "Dualar", kelime: {}, cetvel: false, tigTur: "klasik", varak: false,
   ozelPal: ["#f1e6d0", "#b3263a", "#1d4e89", "#e3a83f"],
-  ozelTz: { zemin: "#14275a", maden: "altin", renkler: ["#b3262c", "#f4efe2"] }
+  ozelTz: { zemin: "#14275a", maden: "altin", renkler: ["#b3262c", "#f4efe2"] },
+  // mesaj kartı (kandil, cuma): kendi biçimi, boyu ve metinleri
+  mod: "levha", mOri: "kare", mBoy: 100, mKat: "Cuma", mBaslik: "Hayırlı Cumalar",
+  mMetin: "Rabbim bu mübarek günün hürmetine dualarımızı kabul, gönüllerimizi huzurla doldursun.", mImza: "",
+  mIbare: "yok", mBasFont: "Great Vibes", mMetFont: "Cormorant Garamond", mBasRenk: "Otomatik",
+  mGorunum: "kart", mTema: "Gece mavisi", mMotif: "hilal"
 };
 try { Object.assign(S, JSON.parse(localStorage.getItem("nesihLevha") || "{}")); } catch (e) {}
 // özel renkler: bozuk kayıt gelirse varsayılana dön
@@ -189,6 +194,10 @@ if (!PALS[S.pal]) S.pal = "Lale";
 if (!TEZHIPLER[S.tz]) S.tz = "Lâcivert-altın";
 if (!KAGITLAR[S.kagit]) S.kagit = "Aharlı krem";
 if (!S.kelime || typeof S.kelime !== "object") S.kelime = {};
+if (S.mod !== "mesaj") S.mod = "levha";
+if (!["kart", "levha"].includes(S.mGorunum)) S.mGorunum = "kart";
+if (!SIZES[S.mOri]) S.mOri = "kare";
+for (const k of ["mBaslik", "mMetin", "mImza"]) if (typeof S[k] !== "string") S[k] = "";
 
 export const save = () => { try { localStorage.setItem("nesihLevha", JSON.stringify(S)); } catch (e) {} };
 
